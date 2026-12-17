@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>생각 스파링</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="topbar"></div>
+<main>
+  <h1>생각 스파링</h1>
+  <p class="lead">내 생각을 먼저 써야 AI가 반론과 질문을 내요. AI는 글을 대신 써 주지도, 입장을 정해 주지도 않아요.</p>
+  <div class="question-box" id="question"></div>
+  <div class="steps" id="steps">
+    <div>① 내 생각 쓰기</div><div>② 반론 받기</div><div>③ 응답하기</div><div>④ 정리</div>
+  </div>
+  <div id="alert" class="notice warn hidden" role="alert"></div>
+
+  <!-- 입장·근거 쓰기 -->
+  <section id="v-write" class="hidden">
+    <div class="card">
+      <h3 style="margin-top:0" id="write-title">내 생각 쓰기</h3>
+      <label>내 입장</label>
+      <div class="choice-group" id="position">
+        <button data-v="agree">찬성</button><button data-v="disagree">반대</button><button data-v="conditional">조건부</button>
+      </div>
+      <label for="stance">입장을 한 문장으로 <span class="hint">10자 이상</span></label>
+      <textarea id="stance" maxlength="300" style="min-height:64px"></textarea>
+      <div id="reasons"></div>
+      <button id="add-reason" class="ghost">근거 하나 더 쓰기</button>
+    </div>
+  </section>
+
+  <!-- 반론에 응답하기 -->
+  <section id="v-respond" class="hidden">
+    <div id="rebuttal-check" class="notice info hidden"></div>
+    <div id="counters"></div>
+    <div class="card">
+      <h3 style="margin-top:0">스스로 생각해 볼 질문</h3>
+      <ul class="qlist" id="questions"></ul>
+      <p class="hint" style="margin:0">답을 보낼 필요는 없어요. 다음 라운드의 입장과 근거에 반영해 보세요.</p>
+    </div>
+  </section>
+
+  <!-- 정리 -->
+  <section id="v-summary" class="hidden">
+    <h2>내 스파링 정리</h2>
+    <p class="hint">손글씨 논증문을 쓸 때 개요로 보세요. 문장은 내가 새로 써요.</p>
+    <div id="summary"></div>
+  </section>
+
+  <div class="row" id="actions" style="margin-top:12px"></div>
+</main>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+const { api, esc, toast } = SP;
+const POS = { agree: '찬성', disagree: '반대', conditional: '조건부' };
+let st = { rounds: [], maxRounds: 3 };
+let form = { position: '', stance: '', reasons: ['', ''] };
+let marks = {}; // counterId -> {choice, reason}
+let mode = 'write'; // write | respond | summary
+
+function stepOn(i) {
+  document.querySelectorAll('#steps div').forEach((d, j) => d.classList.toggle('on', j === i));
+}
+function showOnly(id) {
+  ['v-write', 'v-respond', 'v-summary'].forEach((v) => document.getElementById(v).classList.toggle('hidden', v !== id));
+}
+function alertBox(msg, q) {
+  const a = document.getElementById('alert');
+  if (!msg) { a.classList.add('hidden'); return; }
+  a.innerHTML = esc(msg) + (q ? `<br><b>${esc(q)}</b>` : '');
+  a.classList.remove('hidden');
+}
+
+function renderWrite() {
+  const r = st.rounds.length;
+  document.getElementById('write-title').textContent = r ? `${r + 1}라운드: 고친 입장과 근거` : '내 생각 쓰기';
+  document.querySelectorAll('#position button').forEach((b) => {
+    b.classList.toggle('on', b.dataset.v === form.position);
+    b.onclick = () => { form.position = b.dataset.v; renderWrite(); validate(); };
+  });
+  const stance = document.getElementById('stance');
+  stance.value = form.stance;
+  stance.oninput = () => { form.stance = stance.value; validate(); };
+  document.getElementById('reasons').innerHTML = form.reasons
+    .map((x, i) => `<label for="r${i}">근거 ${i + 1} <span class="hint">20자 이상</span></label><textarea id="r${i}" data-i="${i}" maxlength="300">${esc(x)}</textarea>`)
+    .join('');
+  document.querySelectorAll('#reasons textarea').forEach((t) => {
+    SP.noPaste(t);
+    SP.counter(t, 20, 300);
+    t.oninput = () => { form.reasons[Number(t.dataset.i)] = t.value; validate(); };
+  });
+  document.getElementById('add-reason').classList.toggle('hidden', form.reasons.length >= 3);
+}
+document.getElementById('add-reason').onclick = () => { if (form.reasons.length < 3) { form.reasons.push(''); renderWrite(); validate(); } };
+SP.noPaste(document.getElementById('stance'));
+
+function writeOk() {
+  return form.position && form.stance.trim().length >= 10 && form.reasons.filter((x) => x.trim().length >= 20).length >= 2 &&
+    form.reasons.every((x) => !x.trim() || x.trim().length >= 20);
+}
+function marksOk(round) {
+  return (round.ai.counters || []).every((c) => marks[c.id]?.choice && (marks[c.id].reason || '').trim().length >= 10);
+}
+
+function renderRespond(round) {
+  const rc = document.getElementById('rebuttal-check');
+  rc.classList.toggle('hidden', !round.ai.rebuttal_check);
+  rc.textContent = round.ai.rebuttal_check ? `지난 반박에 대한 AI의 평가: ${round.ai.rebuttal_check}` : '';
+  document.getElementById('counters').innerHTML = (round.ai.counters || [])
+    .map((c, i) => {
+      const m = marks[c.id] || {};
+      return `<div class="counter"><div class="tag">AI의 반론 ${i + 1}</div><p style="margin:4px 0 10px">${esc(c.text)}</p>
+        <div class="choice-group accept-rebut" data-id="${c.id}">
+          <button class="accept ${m.choice === 'accept' ? 'on' : ''}" data-v="accept">받아들임</button>
+          <button class="rebut ${m.choice === 'rebut' ? 'on' : ''}" data-v="rebut">반박</button>
+        </div>
+        <label>${m.choice === 'accept' ? '받아들인다면, 내 입장이나 근거를 어떻게 고칠까요?' : m.choice === 'rebut' ? '이 반론의 어디가 왜 틀렸나요?' : '이유'} <span class="hint">10자 이상</span></label>
+        <textarea data-reason="${c.id}" maxlength="300">${esc(m.reason || '')}</textarea></div>`;
+    })
+    .join('');
+  document.querySelectorAll('#counters .choice-group').forEach((g) =>
+    g.querySelectorAll('button').forEach((b) => (b.onclick = () => {
+      marks[g.dataset.id] = { ...(marks[g.dataset.id] || {}), choice: b.dataset.v };
+      renderRespond(round); validate();
+    }))
+  );
+  document.querySelectorAll('[data-reason]').forEach((t) => {
+    SP.noPaste(t);
+    SP.counter(t, 10, 300);
+    t.oninput = () => { marks[t.dataset.reason] = { ...(marks[t.dataset.reason] || {}), reason: t.value }; validate(); };
+  });
+  document.getElementById('questions').innerHTML = (round.ai.questions || []).map((q) => `<li>${esc(q)}</li>`).join('');
+}
+
+function renderSummary() {
+  const rounds = st.rounds;
+  if (!rounds.length) { document.getElementById('summary').innerHTML = ''; return; }
+  const first = rounds[0], last = rounds[rounds.length - 1];
+  const rows = rounds.map((r) => `
+    <tr><th>${r.round}라운드 입장</th><td>${POS[r.position]} · ${esc(r.stance)}<br><span class="hint">근거: ${r.reasons.map(esc).join(' / ')}</span></td></tr>
+    <tr><th>받은 반론과 내 응답</th><td>${(r.ai.counters || [])
+      .map((c) => {
+        const m = (r.marks || []).find((x) => x.id === c.id);
+        return `· ${esc(c.text)}<br>&nbsp;&nbsp;→ <b>${m ? (m.choice === 'accept' ? '받아들임' : '반박') : '응답 안 함'}</b>${m ? `: ${esc(m.reason)}` : ''}`;
+      })
+      .join('<br>')}</td></tr>`).join('');
+  document.getElementById('summary').innerHTML = `<div class="card"><table class="summary-table">
+    <tr><th>처음 입장</th><td>${POS[first.position]} · ${esc(first.stance)}</td></tr>${rows}
+    <tr><th>최종 입장</th><td><b>${POS[last.position]} · ${esc(last.stance)}</b></td></tr></table></div>`;
+}
+
+function validate() {
+  const acts = document.getElementById('actions');
+  const last = st.rounds[st.rounds.length - 1];
+  if (mode === 'write') {
+    acts.innerHTML = `<button id="go" ${writeOk() ? '' : 'disabled'}>${st.rounds.length ? `${st.rounds.length + 1}라운드 시작` : '스파링 시작'}</button>`;
+    document.getElementById('go').onclick = () => sendRound();
+  } else if (mode === 'respond') {
+    const can = marksOk(last);
+    const more = st.rounds.length < st.maxRounds;
+    acts.innerHTML = `${more ? `<button id="next" ${can ? '' : 'disabled'}>응답하고 다음 라운드 쓰기</button>` : ''}
+      <button id="finish" class="${more ? 'secondary' : ''}" ${can ? '' : 'disabled'}>응답하고 마치기</button>`;
+    if (more) document.getElementById('next').onclick = () => {
+      form = { position: last.position, stance: last.stance, reasons: [...last.reasons] };
+      mode = 'write-next';
+      draw();
+    };
+    document.getElementById('finish').onclick = () => finish();
+  } else if (mode === 'write-next') {
+    acts.innerHTML = `<button id="back" class="ghost">반론 다시 보기</button><button id="go" ${writeOk() ? '' : 'disabled'}>${st.rounds.length + 1}라운드 시작</button>`;
+    document.getElementById('back').onclick = () => { mode = 'respond'; draw(); };
+    document.getElementById('go').onclick = () => sendRound(true);
+  } else if (mode === 'summary') {
+    acts.innerHTML = st.rounds.length < st.maxRounds
+      ? `<button id="more" class="secondary">한 라운드 더 하기</button>` : '';
+    const more = document.getElementById('more');
+    if (more) more.onclick = () => {
+      form = { position: last.position, stance: last.stance, reasons: [...last.reasons] };
+      mode = 'write'; draw();
+    };
+  }
+}
+
+function draw() {
+  const last = st.rounds[st.rounds.length - 1];
+  if (mode === 'write' || mode === 'write-next') { showOnly('v-write'); stepOn(0); renderWrite(); }
+  else if (mode === 'respond') { showOnly('v-respond'); stepOn(2); renderRespond(last); }
+  else { showOnly('v-summary'); stepOn(3); renderSummary(); }
+  validate();
+}
+
+function currentMarks() {
+  const last = st.rounds[st.rounds.length - 1];
+  return (last?.ai.counters || []).map((c) => ({ id: c.id, choice: marks[c.id]?.choice, reason: (marks[c.id]?.reason || '').trim() }));
+}
+
+async function sendRound(withMarks) {
+  alertBox('');
+  const go = document.getElementById('go');
+  go.disabled = true;
+  stepOn(1);
+  go.textContent = 'AI가 반론을 만드는 중...';
+  try {
+    const body = {
+      position: form.position,
+      stance: form.stance.trim(),
+      reasons: form.reasons.map((x) => x.trim()).filter(Boolean),
+      marks: withMarks ? currentMarks() : undefined,
+    };
+    const r = await api('/api/s/sparring/round', { method: 'POST', body });
+    if (r.blocked) {
+      alertBox(r.message, r.question);
+      if (withMarks && r.blocked === 'ghostwrite') { /* 응답은 저장됐을 수 있으니 상태를 다시 읽는다 */ await reload(false); mode = 'write'; }
+      draw();
+      return;
+    }
+    if (r.notice) toast(r.notice);
+    SP.bumpUsed();
+    await reload(false);
+    marks = {};
+    mode = 'respond';
+    draw();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (e) {
+    alertBox(e.message);
+    draw();
+  }
+}
+
+async function finish() {
+  try {
+    const r = await api('/api/s/sparring/finish', { method: 'POST', body: { marks: currentMarks() } });
+    if (r.blocked) { alertBox(r.message); return; }
+    st.rounds = r.rounds;
+    mode = 'summary';
+    draw();
+  } catch (e) { alertBox(e.message); }
+}
+
+async function reload(redraw = true) {
+  const r = await api('/api/s/sparring');
+  st = r;
+  document.getElementById('question').textContent = r.question ? `논제: ${r.question}` : '선생님이 아직 논제를 정하지 않았어요.';
+  if (!redraw) return;
+  const last = r.rounds[r.rounds.length - 1];
+  if (!last) mode = 'write';
+  else if (!last.marks.length && (last.ai.counters || []).length) mode = 'respond';
+  else mode = 'summary';
+  draw();
+}
+
+SP.guard('sparring').then((g) => g && reload().catch((e) => toast(e.message)));
+</script>
+</body>
+</html>

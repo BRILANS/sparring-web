@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>생각 스파링</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <!-- 1. 입장 -->
+  <section id="view-join" class="hidden">
+    <h1>생각 스파링</h1>
+    <p class="lead">생각하는 사람의 논리와 논술</p>
+    <div class="card">
+      <label for="code">차시 코드 <span class="hint">칠판에 적힌 6자리 숫자</span></label>
+      <input id="code" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000">
+      <label for="seat">출석번호 <span class="hint">이름은 쓰지 않아요</span></label>
+      <input id="seat" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="예: 7">
+      <div id="join-error" class="notice bad hidden" role="alert"></div>
+      <button id="join-btn" class="full" style="margin-top:16px">들어가기</button>
+    </div>
+  </section>
+
+  <!-- 2. 안전하게 쓰는 약속 -->
+  <section id="view-promise" class="hidden">
+    <div class="card promise">
+      <div class="big" id="p-icon"></div>
+      <h2 id="p-title"></h2>
+      <p id="p-body"></p>
+      <div class="dots" id="p-dots"></div>
+      <button id="p-next" class="full">다음</button>
+    </div>
+  </section>
+
+  <!-- 3. 활동 고르기 -->
+  <section id="view-modes" class="hidden">
+    <div class="row" style="justify-content:space-between">
+      <h1 style="flex:0 1 auto">활동 고르기</h1>
+      <button id="leave" class="ghost" style="flex:0 0 auto">나가기</button>
+    </div>
+    <p class="lead" id="mode-info"></p>
+    <div class="mode-grid">
+      <a class="mode-card" data-mode="detective" href="detective.html"><strong>오류 탐정</strong><span>AI가 쓴 글에 숨은 논리적 오류를 찾아요</span></a>
+      <a class="mode-card" data-mode="agree" href="agree.html"><strong>동의 실험</strong><span>AI에게 반박해 보고, 얼마나 쉽게 생각을 바꾸는지 관찰해요</span></a>
+      <a class="mode-card" data-mode="sparring" href="sparring.html"><strong>생각 스파링</strong><span>내 입장과 근거를 먼저 쓰고, AI의 반론에 맞서요</span></a>
+      <a class="mode-card" href="records.html"><strong>내 기록</strong><span>지난 차시의 스파링 정리를 다시 봐요</span></a>
+    </div>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+const { store, api, esc, toast } = SP;
+const views = ['join', 'promise', 'modes'];
+function show(v) { views.forEach((x) => document.getElementById(`view-${x}`).classList.toggle('hidden', x !== v)); }
+
+const PROMISES = [
+  { icon: '🤖', title: '상대는 AI예요', body: '지금 대화하는 상대는 사람이 아니라 AI예요. AI는 그럴듯한 거짓말을 할 때도 있어요. 그대로 믿지 말고 따져 보세요.' },
+  { icon: '🔒', title: '개인정보는 쓰지 않아요', body: '이름, 전화번호, 주소, 학교, SNS 계정은 적지 않아요. 내가 쓴 글은 선생님이 볼 수 있고, 수업이 끝나면 지워져요.' },
+  { icon: '🎯', title: '수업 주제만 이야기해요', body: '숙제를 대신 시키거나 다른 이야기를 하면 AI가 수업으로 돌려보내요. 글은 내가 직접 써요.' },
+  { icon: '🙋', title: '힘든 일은 선생님께', body: '마음이 힘들거나 걱정되는 일이 있으면 AI보다 선생님께 먼저 이야기해 주세요. 학교 밖에서는 1388에 전화할 수 있어요.' },
+];
+let pIdx = 0;
+function renderPromise() {
+  const p = PROMISES[pIdx];
+  document.getElementById('p-icon').textContent = p.icon;
+  document.getElementById('p-title').textContent = p.title;
+  document.getElementById('p-body').textContent = p.body;
+  document.getElementById('p-dots').innerHTML = PROMISES.map((_, i) => `<i class="${i === pIdx ? 'on' : ''}"></i>`).join('');
+  document.getElementById('p-next').textContent = pIdx === PROMISES.length - 1 ? '약속할게요' : '다음';
+}
+document.getElementById('p-next').onclick = () => {
+  if (pIdx < PROMISES.length - 1) { pIdx++; renderPromise(); return; }
+  store.set(`sp_promise_${store.get('sp_code')}`, '1');
+  showModes();
+};
+
+async function showModes() {
+  try {
+    const st = await api('/api/s/state');
+    document.getElementById('mode-info').innerHTML =
+      `${st.session.lessonNo}차시 · ${esc(st.session.topic)} · <b>${st.seat}번</b>`;
+    document.querySelectorAll('.mode-card[data-mode]').forEach((a) => {
+      a.classList.toggle('off', !st.session.modes.includes(a.dataset.mode));
+    });
+    show('modes');
+  } catch (e) {
+    show('join');
+  }
+}
+
+document.getElementById('join-btn').onclick = async () => {
+  const err = document.getElementById('join-error');
+  err.classList.add('hidden');
+  const code = document.getElementById('code').value.replace(/\D/g, '');
+  const seat = Number(document.getElementById('seat').value);
+  if (code.length !== 6) { err.textContent = '차시 코드 6자리를 입력해 주세요.'; err.classList.remove('hidden'); return; }
+  if (!seat || seat < 1 || seat > 40) { err.textContent = '출석번호를 숫자로 입력해 주세요.'; err.classList.remove('hidden'); return; }
+  const btn = document.getElementById('join-btn');
+  btn.disabled = true;
+  try {
+    store.del('sp_token');
+    const r = await api('/api/join', { method: 'POST', body: { code, seat, deviceToken: SP.deviceToken() } });
+    store.set('sp_token', r.token);
+    store.set('sp_code', code);
+    if (store.get(`sp_promise_${code}`)) showModes();
+    else { pIdx = 0; renderPromise(); show('promise'); }
+  } catch (e) {
+    err.textContent = e.message;
+    err.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+document.getElementById('leave').onclick = () => {
+  if (!confirm('나갈까요? 다시 들어올 때 코드와 번호를 입력해요.')) return;
+  store.del('sp_token');
+  show('join');
+};
+
+if (store.get('sp_token')) showModes();
+else show('join');
+</script>
+</body>
+</html>

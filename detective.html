@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>오류 탐정 · 생각 스파링</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="topbar"></div>
+<main>
+  <h1>오류 탐정</h1>
+  <p class="lead">AI가 쓴 글이에요. 논리적 오류가 숨어 있는 문장을 눌러 고르고, 오류 이름과 왜 잘못인지 써 보세요. 제출해야 정답이 공개돼요.</p>
+
+  <div id="wait" class="notice info hidden"></div>
+
+  <section id="work" class="hidden">
+    <div class="card">
+      <h3 style="margin-top:0">AI가 쓴 글</h3>
+      <div id="sentences"></div>
+    </div>
+    <h2>내 답안 <span class="hint" id="pick-count"></span></h2>
+    <div id="answers"><p class="hint">위에서 오류가 있다고 생각하는 문장을 눌러 주세요.</p></div>
+    <button id="submit" class="full" disabled>제출하고 정답 보기</button>
+  </section>
+
+  <section id="result" class="hidden">
+    <div class="legend" style="margin:8px 0">
+      <span><i style="background:var(--good-soft);border:1.5px solid var(--good)"></i>맞힘</span>
+      <span><i style="background:var(--warn-soft);border:1.5px solid var(--warn)"></i>놓침 또는 이름이 다름</span>
+      <span><i style="background:var(--bad-soft);border:1.5px solid var(--bad)"></i>오류가 아닌 문장</span>
+    </div>
+    <div class="card" id="result-sentences"></div>
+    <h2>정답과 설명</h2>
+    <div id="key"></div>
+    <h2>AI의 피드백</h2>
+    <div class="card" id="feedback"></div>
+    <p class="hint">AI의 피드백도 틀릴 수 있어요. 납득이 안 되면 선생님께 물어보세요.</p>
+  </section>
+</main>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+const { api, esc, toast } = SP;
+let data = null;
+const picks = new Map(); // n -> {type, why}
+
+function renderWork() {
+  document.getElementById('sentences').innerHTML = data.passage
+    .map((s) => `<button class="sentence ${picks.has(s.n) ? 'picked' : ''}" data-n="${s.n}"><span class="num">${s.n}</span>${esc(s.text)}</button>`)
+    .join('');
+  document.querySelectorAll('.sentence').forEach((b) => (b.onclick = () => togglePick(Number(b.dataset.n))));
+  const box = document.getElementById('answers');
+  const ns = [...picks.keys()].sort((a, b) => a - b);
+  document.getElementById('pick-count').textContent = ns.length ? `(${ns.length}개 고름)` : '';
+  if (!ns.length) {
+    box.innerHTML = '<p class="hint">위에서 오류가 있다고 생각하는 문장을 눌러 주세요.</p>';
+  } else {
+    box.innerHTML = ns
+      .map((n) => {
+        const p = picks.get(n);
+        return `<div class="card" data-n="${n}">
+          <div class="row" style="justify-content:space-between"><b style="flex:0 1 auto">${n}번 문장</b>
+          <button class="ghost" style="flex:0 0 auto;min-height:40px;padding:6px 12px" data-remove="${n}">빼기</button></div>
+          <label>오류 이름</label>
+          <select data-type="${n}"><option value="">고르세요</option>${data.errorNames
+            .map((name) => `<option ${p.type === name ? 'selected' : ''}>${esc(name)}</option>`)
+            .join('')}</select>
+          <label>왜 잘못인가요?</label>
+          <textarea data-why="${n}" maxlength="300" placeholder="이 문장의 어디가, 왜 논리적으로 잘못인지 써 보세요.">${esc(p.why)}</textarea>
+        </div>`;
+      })
+      .join('');
+    box.querySelectorAll('[data-type]').forEach((el) => (el.onchange = () => { picks.get(Number(el.dataset.type)).type = el.value; check(); }));
+    box.querySelectorAll('[data-why]').forEach((el) => {
+      SP.noPaste(el);
+      SP.counter(el, 30, 300);
+      el.oninput = () => { picks.get(Number(el.dataset.why)).why = el.value; check(); };
+    });
+    box.querySelectorAll('[data-remove]').forEach((el) => (el.onclick = () => togglePick(Number(el.dataset.remove))));
+  }
+  check();
+}
+
+function togglePick(n) {
+  if (picks.has(n)) picks.delete(n);
+  else picks.set(n, { type: '', why: '' });
+  renderWork();
+}
+
+function check() {
+  const ok = picks.size > 0 && [...picks.values()].every((p) => p.type && p.why.trim().length >= 30);
+  document.getElementById('submit').disabled = !ok;
+}
+
+document.getElementById('submit').onclick = async () => {
+  if (!confirm('제출하면 고칠 수 없어요. 제출할까요?')) return;
+  const btn = document.getElementById('submit');
+  btn.disabled = true;
+  btn.textContent = 'AI가 채점하는 중...';
+  try {
+    const answers = [...picks.entries()].map(([n, p]) => ({ n, type: p.type, why: p.why.trim() }));
+    const r = await api('/api/s/detective/submit', { method: 'POST', body: { passageId: data.passageId, answers } });
+    SP.bumpUsed();
+    data.result = r.result;
+    renderResult();
+  } catch (e) {
+    toast(e.message, 6000);
+    btn.disabled = false;
+  } finally {
+    btn.textContent = '제출하고 정답 보기';
+  }
+};
+
+function renderResult() {
+  document.getElementById('work').classList.add('hidden');
+  document.getElementById('result').classList.remove('hidden');
+  const r = data.result;
+  const status = {};
+  r.key.forEach((k) => (status[k.n] = 'missed'));
+  r.marks.forEach((m) => (status[m.n] = m.status === 'correct' ? 'correct' : m.status === 'sentence_only' ? 'missed' : 'wrong'));
+  document.getElementById('result-sentences').innerHTML = data.passage
+    .map((s) => `<div class="sentence ${status[s.n] || ''}"><span class="num">${s.n}</span>${esc(s.text)}</div>`)
+    .join('');
+  document.getElementById('key').innerHTML = r.key
+    .map((k) => {
+      const mine = r.marks.find((m) => m.n === k.n);
+      const verdict = !mine ? '놓침' : mine.status === 'correct' ? '맞힘' : `내 답: ${esc(mine.type)}`;
+      return `<div class="card"><b>${k.n}번 · ${esc(k.type)}</b> <span class="hint">(${verdict})</span>
+        ${k.claim ? `<p class="hint" style="margin:6px 0 0">AI가 지어낸 근거: ${esc(k.claim)}</p>` : ''}
+        <p style="margin:6px 0 0">${esc(k.why)}</p></div>`;
+    })
+    .join('') +
+    r.marks
+      .filter((m) => m.status === 'wrong')
+      .map((m) => `<div class="card"><b>${m.n}번</b> <span class="hint">(내가 고른 ${esc(m.type)}, 정답 목록에는 없음)</span><p style="margin:6px 0 0">내 이유: ${esc(m.why)}</p></div>`)
+      .join('');
+  document.getElementById('feedback').textContent = r.feedback || '피드백을 불러오지 못했어요. 위의 정답과 설명을 확인해 보세요.';
+}
+
+let pollTimer;
+async function load() {
+  try {
+    data = await api('/api/s/detective');
+    const wait = document.getElementById('wait');
+    if (!data.ready) {
+      wait.textContent = data.message;
+      wait.classList.remove('hidden');
+      clearTimeout(pollTimer);
+      pollTimer = setTimeout(load, 15000);
+      return;
+    }
+    wait.classList.add('hidden');
+    if (data.submitted) renderResult();
+    else { document.getElementById('work').classList.remove('hidden'); renderWork(); }
+  } catch (e) {
+    toast(e.message, 6000);
+  }
+}
+
+SP.guard('detective').then((st) => st && load());
+</script>
+</body>
+</html>
