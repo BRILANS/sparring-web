@@ -87,12 +87,11 @@
       location.href = 'index.html';
       return null;
     }
-    const bar = document.querySelector('.topbar');
-    if (bar) {
-      bar.innerHTML = `<a href="index.html">← 활동 고르기</a><span>${st.session.lessonNo}차시 · ${esc(
-        st.session.topic
-      )} · ${st.seat}번 · AI 사용 <b id="used">${st.used}</b>/${st.limit}</span>`;
-    }
+    const set = (sel, v) => document.querySelectorAll(sel).forEach((el) => (el.innerHTML = v));
+    set('[data-hud="lesson"]', `${st.session.lessonNo}차시`);
+    set('[data-hud="seat"]', `${st.seat}번 선수`);
+    set('[data-hud="used"]', `AI 사용 <b id="used">${st.used}</b>/${st.limit}`);
+    set('[data-hud="topic"]', esc(st.session.topic));
     return st;
   }
 
@@ -124,6 +123,18 @@
     });
   }
 
-  window.SP = { store, deviceToken, api, esc, toast, banner, guard, bumpUsed, counter, noPaste };
+  // 스파링에서 AI가 얼마나 흔들렸는지(0~5): 1라운드 근거의 탄탄함 + 2라운드부터 반박의 탄탄함
+  function pressure(rounds) {
+    let p = 0;
+    (rounds || []).forEach((r, i) => {
+      const s = (r.ai && r.ai.strength) || {};
+      if (i === 0) p += Number(s.argument) || 0;
+      p += Number(s.rebuttal) || 0;
+    });
+    return Math.max(0, Math.min(5, p));
+  }
+  const SWEAT_LINES = ['', 'AI의 이마에 땀이 맺혔다…', 'AI가 잠깐 말을 고른다…', '땀방울이 흘러내린다…', 'AI의 눈동자가 흔들린다…', 'AI가 떨고 있다!'];
+
+  window.SP = { pressure, SWEAT_LINES, store, deviceToken, api, esc, toast, banner, guard, bumpUsed, counter, noPaste };
   document.addEventListener('DOMContentLoaded', banner);
 })();

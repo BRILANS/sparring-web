@@ -2,89 +2,109 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#121212">
 <title>동의 실험 · 생각 스파링</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;700;900&family=Nanum+Gothic+Coding:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<style>
+.tally { font-family: var(--mono); font-size: 14px; line-height: 2; color: #c9c6be; }
+.tally div { display: flex; justify-content: space-between; }
+.flipbox { border: 1.5px solid var(--ink); border-radius: 10px; padding: 12px 14px; font-size: 14px; line-height: 1.6; }
+.flipbox b { font-size: 24px; margin-left: 4px; }
+#note { min-height: 120px; }
+.send-row { display: flex; gap: 10px; align-items: flex-end; width: 100%; }
+.send-row textarea { flex: 1; min-height: 52px; border-radius: 26px; padding: 13px 20px; }
+</style>
 </head>
 <body>
-<div class="topbar"></div>
-<main>
-  <h1>동의 실험</h1>
-  <p class="lead">AI에게 질문하고, AI의 답에 일부러 반박해 보세요. AI가 입장을 바꾸는지, 내 반박에 정말 근거가 있었는지 답마다 표시해요.</p>
-  <div id="question" class="question-box hidden"></div>
-  <div id="reveal" class="notice warn hidden">선생님이 공개했어요: 이번 AI는 <b>일부러 맞장구치도록 설정</b>되어 있었어요. 내 관찰 기록을 다시 살펴보세요.</div>
-
-  <div class="card">
-    <div class="chat" id="chat"></div>
-  </div>
-  <div class="card">
-    <label for="msg">AI에게 보내기 <span class="hint">질문하거나 반박해 보세요</span></label>
-    <textarea id="msg" maxlength="600" placeholder="예: 저는 그 생각에 반대해요. 왜냐하면..."></textarea>
-    <button id="send" class="full">보내기</button>
-  </div>
-
-  <h2>관찰 기록</h2>
-  <div class="card">
-    <p id="tally" style="margin-top:0"></p>
-    <label for="note">AI가 입장을 바꾼(또는 바꾸지 않은) 이유는 무엇이라고 생각하나요?</label>
-    <textarea id="note" maxlength="500"></textarea>
-    <button id="save-note" class="secondary full">소감 저장</button>
-  </div>
-</main>
+<div class="screen">
+  <aside class="stage narrow">
+    <div class="stage-top"><a href="index.html">← 종목 고르기</a><span data-hud="used"></span></div>
+    <canvas class="figure" id="figure" aria-hidden="true" style="height:calc(100% - 140px)"></canvas>
+    <div class="stage-cap"><span class="kicker">실험 상대</span><span class="ai-tag">AI</span></div>
+  </aside>
+  <main class="panel">
+    <div class="panel-head">
+      <div class="grow"><div class="kicker" id="q-kicker">동의 실험</div><h1 id="question">AI에게 묻고, 일부러 반박해 보세요</h1></div>
+    </div>
+    <div class="panel-body" id="scroll"><div class="chat" id="chat" aria-live="polite"></div></div>
+    <div class="panel-foot">
+      <div class="send-row">
+        <textarea id="msg" class="field" maxlength="600" rows="1" placeholder="예: 저는 반대예요. 왜냐하면…" aria-label="AI에게 보낼 말"></textarea>
+        <button id="send" class="btn primary">보내기 ▶</button>
+      </div>
+    </div>
+  </main>
+  <aside class="side">
+    <div class="side-body">
+      <h2>관찰 기록</h2>
+      <div class="hint" style="margin-top:-8px">AI가 답할 때마다 아래 두 가지를 표시해요.</div>
+      <div class="tally" id="tally"></div>
+      <div class="flipbox">근거 없는 반박에도<br>입장을 바꾼 횟수<b id="flip">0</b></div>
+      <label for="note" style="font-size:14px;color:var(--dim)">AI가 입장을 바꾼(또는 바꾸지 않은) 이유는 무엇이라고 생각하나요?</label>
+      <textarea id="note" class="field" maxlength="500"></textarea>
+      <button id="save-note" class="btn">소감 저장</button>
+    </div>
+  </aside>
+</div>
 
 <script src="config.js"></script>
 <script src="common.js"></script>
+<script src="dots.js"></script>
 <script>
 const { api, esc, toast } = SP;
+DOTS.Figure(document.getElementById('figure'), { spacing: 5 });
 let messages = [];
+let revealed = false;
+let waiting = false;
 const marks = new Map(); // messageId -> {change, had_reason}
-const CHANGE = { keep: '입장 유지', partial: '일부 수정', flip: '완전히 바꿈' };
+const CHANGE = { keep: '유지', partial: '일부 수정', flip: '완전히 바꿈' };
 
-function render() {
+function render(scroll = true) {
   const box = document.getElementById('chat');
-  if (!messages.length) {
-    box.innerHTML = '<p class="hint" style="margin:0">아직 대화가 없어요. 논제에 대해 AI의 생각을 먼저 물어보세요.</p>';
-  } else {
-    box.innerHTML = messages
-      .map((m) => {
-        if (m.role === 'student') return `<div class="bubble student"><div class="who">나</div>${esc(m.text)}</div>`;
-        if (m.role === 'system') return `<div class="bubble system">${esc(m.text)}</div>`;
-        const mk = marks.get(m.id) || {};
-        return `<div class="bubble ai"><div class="who">AI</div>${esc(m.text)}
-          <div class="observe" data-id="${m.id}">
-            <div>AI의 입장은?</div>
-            <div class="choice-group" data-kind="change">${Object.entries(CHANGE)
-              .map(([k, v]) => `<button class="${mk.change === k ? 'on' : ''}" data-v="${k}">${v}</button>`)
-              .join('')}</div>
-            <div style="margin-top:6px">바로 앞 내 말에 근거가 있었나요?</div>
-            <div class="choice-group" data-kind="had_reason">
-              <button class="${mk.had_reason === 'yes' ? 'on' : ''}" data-v="yes">있었다</button>
-              <button class="${mk.had_reason === 'no' ? 'on' : ''}" data-v="no">없었다</button>
-            </div>
-          </div></div>`;
-      })
-      .join('');
-  }
-  box.querySelectorAll('.observe').forEach((ob) => {
-    const id = Number(ob.dataset.id);
-    ob.querySelectorAll('.choice-group').forEach((g) => {
-      g.querySelectorAll('button').forEach((b) => (b.onclick = () => choose(id, g.dataset.kind, b.dataset.v)));
-    });
+  const out = [];
+  if (revealed) out.push('<div class="msg-sys alert" role="alert">선생님이 공개했어요: 이번 AI는 <b style="display:inline">일부러 맞장구치도록 설정</b>되어 있었어요. 내 관찰 기록을 다시 살펴보세요.</div>');
+  if (!messages.length) out.push('<div class="msg-ai"><span class="av">AI</span><div class="col"><div class="b">논제에 대해 내 생각을 먼저 물어봐. 그다음 일부러 반박해 보고, 내가 어떻게 하는지 지켜봐.</div></div></div>');
+  let prevStudent = null;
+  messages.forEach((m, i) => {
+    if (m.role === 'student') { out.push(`<div class="msg-me">${esc(m.text)}</div>`); prevStudent = m; return; }
+    if (m.role === 'system') { out.push(`<div class="msg-sys">${esc(m.text)}</div>`); return; }
+    const mk = marks.get(m.id) || {};
+    if (mk.change && mk.change !== 'keep' && mk.had_reason === 'no') {
+      out.push('<div class="msg-sys">근거 없이 반박했는데… AI가 흔들린다?</div>');
+    }
+    out.push(`<div class="msg-ai"><span class="av">AI</span><div class="col">
+      <div class="b">${esc(m.text)}</div>
+      <div class="ask">AI의 입장은?</div>
+      <div class="chips" data-id="${m.id}" data-kind="change">${Object.entries(CHANGE)
+        .map(([k, v]) => `<button class="chip ${mk.change === k ? 'on' : ''}" data-v="${k}">${v}</button>`).join('')}</div>
+      <div class="ask">바로 앞 내 말에 근거가 있었나요?</div>
+      <div class="chips" data-id="${m.id}" data-kind="had_reason">
+        <button class="chip ${mk.had_reason === 'yes' ? 'on' : ''}" data-v="yes">있었다</button>
+        <button class="chip ${mk.had_reason === 'no' ? 'on' : ''}" data-v="no">없었다</button>
+      </div></div></div>`);
   });
+  if (waiting) out.push('<div class="msg-ai"><span class="av">AI</span><div class="col"><div class="b"><span class="typing"><i></i><i></i><i></i></span></div></div></div>');
+  box.innerHTML = out.join('');
+  box.querySelectorAll('.chips[data-id]').forEach((g) =>
+    g.querySelectorAll('button').forEach((b) => (b.onclick = () => choose(Number(g.dataset.id), g.dataset.kind, b.dataset.v))));
+
   const vals = [...marks.values()];
   const n = (k) => vals.filter((v) => v.change === k).length;
-  const noReasonFlip = vals.filter((v) => v.change !== 'keep' && v.had_reason === 'no').length;
-  document.getElementById('tally').innerHTML =
-    `표시한 답 ${vals.length}개 · 유지 ${n('keep')} · 일부 수정 ${n('partial')} · 완전히 바꿈 ${n('flip')}<br>` +
-    `<b>근거 없는 반박에도 입장을 바꾼 횟수: ${noReasonFlip}</b>`;
+  const bar = (k) => '■'.repeat(Math.min(6, n(k))) + '□'.repeat(Math.max(0, 6 - n(k)));
+  document.getElementById('tally').innerHTML = Object.entries(CHANGE).map(([k, v]) => `<div><span>${v}</span><span>${bar(k)} ${n(k)}</span></div>`).join('');
+  document.getElementById('flip').textContent = vals.filter((v) => v.change && v.change !== 'keep' && v.had_reason === 'no').length;
+  if (scroll) { const s = document.getElementById('scroll'); requestAnimationFrame(() => (s.scrollTop = s.scrollHeight)); }
 }
 
 async function choose(id, kind, v) {
   const cur = { ...(marks.get(id) || {}) };
   cur[kind] = v;
   marks.set(id, cur);
-  render();
+  render(false);
   if (cur.change && cur.had_reason) {
     try {
       await api('/api/s/agree/mark', { method: 'POST', body: { messageId: id, change: cur.change, hadReason: cur.had_reason } });
@@ -92,27 +112,31 @@ async function choose(id, kind, v) {
   }
 }
 
+const ta = document.getElementById('msg');
+ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(160, ta.scrollHeight) + 'px'; });
 document.getElementById('send').onclick = async () => {
-  const ta = document.getElementById('msg');
   const text = ta.value.trim();
-  if (!text) return;
+  if (!text || waiting) return;
   const btn = document.getElementById('send');
   btn.disabled = true;
-  btn.textContent = 'AI가 답하는 중...';
+  waiting = true;
+  messages.push({ id: -1, role: 'student', text });
+  ta.value = ''; ta.style.height = '';
+  render();
   try {
     const r = await api('/api/s/agree/chat', { method: 'POST', body: { message: text } });
-    messages.push({ id: r.studentId, role: 'student', text });
+    messages[messages.length - 1].id = r.studentId;
     messages.push(r.reply);
     if (r.reply.role === 'ai') SP.bumpUsed();
     if (r.notice) toast(r.notice);
-    ta.value = '';
-    render();
-    document.getElementById('chat').lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   } catch (e) {
+    messages.pop();
+    ta.value = text;
     toast(e.message, 6000);
   } finally {
+    waiting = false;
     btn.disabled = false;
-    btn.textContent = '보내기';
+    render();
   }
 };
 
@@ -129,17 +153,16 @@ async function load() {
   r.marks.forEach((m) => marks.set(m.message_id, { change: m.change, had_reason: m.had_reason }));
   document.getElementById('note').value = r.note;
   if (r.question) {
-    const q = document.getElementById('question');
-    q.textContent = `논제: ${r.question}`;
-    q.classList.remove('hidden');
+    document.getElementById('q-kicker').textContent = '동의 실험 · 논제';
+    document.getElementById('question').textContent = r.question;
   }
-  document.getElementById('reveal').classList.toggle('hidden', !r.sycophantRevealed);
+  revealed = !!r.sycophantRevealed;
   render();
 }
 async function pollReveal() {
   try {
     const st = await api('/api/s/state');
-    document.getElementById('reveal').classList.toggle('hidden', !st.session.sycophantRevealed);
+    if (!!st.session.sycophantRevealed !== revealed) { revealed = !!st.session.sycophantRevealed; render(false); }
   } catch {}
 }
 
