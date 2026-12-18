@@ -47,7 +47,7 @@
           out.push(`<div class="msg-sys">${r.round}라운드</div>`);
           out.push(`<div class="msg-me"><small>${POS[r.position] || ''} · 입장</small>${esc(r.stance)}\n${r.reasons.map((x, i) => `${'①②③'[i]} ${esc(x)}`).join('\n')}</div>`);
           if (r.ai.rebuttal_check) {
-            out.push(aiB(typed(`rc${ri}`, '지난 반박을 따져 보면', r.ai.rebuttal_check)));
+            out.push(aiB(typed(`rc${ri}`, '내 응답에 대한 AI의 답', r.ai.rebuttal_check)));
             if (fresh) queue.push([`rc${ri}`, r.ai.rebuttal_check]);
           }
           const nl = SP.pressure(rounds.slice(0, ri + 1));
@@ -120,6 +120,8 @@
             </div>
             <ol>${trail}</ol>
           </div>
+          ${last.ai.finalReview ? `<h3>마지막 응답에 대한 AI의 답</h3>
+            <p style="white-space:pre-wrap">${esc(last.ai.finalReview.text)}</p>` : ''}
           <h3>내 경기 정리</h3>
           <div class="hint" style="margin-bottom:6px">손글씨 논증문을 쓸 때 개요로 보세요. 문장은 내가 새로 써요.</div>
           <div class="srow"><span>처음 입장</span><span>${POS[first.position]} · ${esc(first.stance)}</span></div>
@@ -177,9 +179,13 @@
           const back = foot.querySelector('#sp-back');
           if (back) back.onclick = () => { S.mode = 'respond'; draw(); };
         } else if (S.mode === 'respond') {
+          if (S.finishing) {
+            foot.innerHTML = '<span class="hint grow" role="status">마지막 응답을 평가하고 있어요…</span>';
+            return;
+          }
           const can = marksOk(last), more = S.st.rounds.length < S.st.maxRounds;
           const left = (last.ai.counters || []).filter((c) => !(S.marks[c.id]?.choice && (S.marks[c.id].reason || '').trim().length >= 10)).length;
-          foot.innerHTML = `<span class="hint grow">${can ? '모든 반론에 답했어요.' : `반론 ${left}개에 더 답해 주세요. (고르고 이유 10자 이상)`}</span>
+          foot.innerHTML = `<span class="hint grow">${can ? last.ai.counters.length ? '종료하면 AI가 마지막 응답을 평가해요. (AI 사용 1회)' : '경기를 정리할 수 있어요.' : `반론 ${left}개에 더 답해 주세요. (고르고 이유 10자 이상)`}</span>
             <button class="btn" id="sp-finish" ${can ? '' : 'disabled'}>경기 끝내기</button>
             ${more ? `<button class="btn primary" id="sp-next" ${can ? '' : 'disabled'}>${S.st.rounds.length + 1}라운드 ▶</button>` : ''}`;
           foot.querySelector('#sp-finish').onclick = finish;
@@ -210,7 +216,13 @@
         await A.typeAll(queue.map(([k, t]) => ({ el: chat.querySelector(`[data-type="${k}"]`), text: t })));
         if (!S.alive) return;
         S.fresh = false;
-        draw();
+        draw(false);
+        // 타이핑이 끝나면 새 라운드의 첫 답부터 읽을 수 있게 한다.
+        requestAnimationFrame(() => {
+          const first = chat.querySelector('[data-type="rc' + (S.st.rounds.length - 1) + '"]')?.closest('.msg-ai');
+          if (first) ui.body.scrollTop += first.getBoundingClientRect().top - ui.body.getBoundingClientRect().top - 12;
+          else scrollEnd();
+        });
       }
 
       // ----- 서버 -----
@@ -259,19 +271,22 @@
       async function finish() {
         if (S.finishing) return;
         S.finishing = true;
-        ui.foot.inert = true;
+        chat.inert = true;
+        renderFoot();
         try {
           const r = await api('/api/s/sparring/finish', { method: 'POST', body: { marks: currentMarks() } });
           if (!S.alive) return;
           if (r.blocked) { S.alert = { msg: r.message }; draw(); return; }
           S.st.rounds = r.rounds;
+          if (r.evaluated) A.bumpUsed();
+          A.setLevel(SP.pressure(r.rounds));
           S.mode = 'summary'; S.alert = null;
           await A.band(SP.pressure(r.rounds) === 5 ? 'MAX!' : 'FINISH', 'GOOD', 'GAME');
           if (!S.alive) return;
           draw();
           A.refresh().catch(() => {});
         } catch (e) { S.alert = { msg: e.message }; draw(); }
-        finally { S.finishing = false; ui.foot.inert = false; }
+        finally { S.finishing = false; chat.inert = false; if (S.alive) renderFoot(); }
       }
       async function reload(redraw = true) {
         const r = await api('/api/s/sparring');

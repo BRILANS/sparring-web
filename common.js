@@ -130,6 +130,7 @@
       const s = (r.ai && r.ai.strength) || {};
       if (i === 0) p += Number(s.argument) || 0;
       p += Number(s.rebuttal) || 0;
+      p += Number(r.ai?.finalReview?.points) || 0;
     });
     return Math.max(0, Math.min(5, p));
   }

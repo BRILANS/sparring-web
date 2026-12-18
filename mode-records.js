@@ -47,6 +47,10 @@
             const m = (x.marks || []).find((y) => y.id === c.id);
             return `· ${esc(c.text)}${m ? `<br>&nbsp;&nbsp;→ <b>${m.choice === 'accept' ? '받아들임' : '반박'}</b>: ${esc(m.reason)}` : ''}`;
           }).join('<br>') || '<span class="sub">반론 없음</span>')));
+          for (const x of l.sparring) {
+            if (x.ai.rebuttal_check) main.push(row(`${x.round - 1}라운드 응답 평가`, esc(x.ai.rebuttal_check).replaceAll('\n', '<br>')));
+            if (x.ai.finalReview) main.push(row(`${x.round}라운드 종료 평가`, esc(x.ai.finalReview.text).replaceAll('\n', '<br>')));
+          }
           main.push(row('최종 입장', `<b>${POS[last.position]} · ${esc(last.stance)}</b><br><span class="sub">근거: ${last.reasons.map(esc).join(' / ')}</span>`));
         } else main.push('<p class="hint">이 차시에는 생각 스파링 기록이 없어요.</p>');
         const c = l.agree?.counts || {};
