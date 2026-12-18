@@ -8,7 +8,7 @@
 <title>생각 스파링</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;700;900&family=Nanum+Gothic+Coding:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=briefing2">
+<link rel="stylesheet" href="style.css?v=briefing3">
 <style>
 /* ---------- 입장(오프닝) ---------- */
 #view-join { flex: 1; position: relative; overflow: hidden; background: radial-gradient(ellipse at 50% 30%, #2e2e2c 0%, #151515 55%, #090909 100%); }
@@ -196,12 +196,8 @@ body:has(#view-join:not(.hidden)) .ai-banner { display:none }
 <!-- 2. 입장 안내 대화 -->
 <section id="view-promise" class="hidden" aria-label="경기 전 안내">
   <div class="briefing">
-    <header class="brief-head">
-      <div><div class="kicker">생각 스파링</div><h2>링에 오르기 전에</h2></div>
-      <div class="brief-progress"><span id="p-step"></span><div id="p-dots" aria-hidden="true"></div></div>
-    </header>
     <div id="p-chat" class="chat" role="log" tabindex="0" aria-label="안내 대화" aria-live="polite"></div>
-    <div id="p-decision" class="hidden"><button class="btn primary" type="button" id="p-accept">이대로 할까..?</button></div>
+    <div id="p-decision" class="hidden"><button class="btn primary" type="button" id="p-accept">역시 내 생각이 맞아!</button></div>
     <section id="p-reveal" class="hidden" aria-labelledby="p-question">
       <div class="turn">
         <h2 id="p-question" tabindex="-1"><span>AI가 내 말에 동의하면…</span><strong>내 주장이 맞다는 뜻일까요?</strong></h2>
@@ -216,7 +212,7 @@ body:has(#view-join:not(.hidden)) .ai-banner { display:none }
       </div>
     </section>
     <form id="p-form" autocomplete="off">
-      <label id="p-hint" for="p-input">‘확인했습니다’ 또는 ‘동의합니다’를 입력해 주세요.</label>
+      <label id="p-hint" for="p-input">‘확인했습니다’를 입력해 주세요.</label>
       <div class="brief-row">
         <input class="field" id="p-input" maxlength="30" enterkeyhint="send" placeholder="답장 입력" aria-describedby="p-error" spellcheck="false">
         <button class="btn primary" id="p-send" type="submit">보내기 ▶</button>
@@ -329,6 +325,32 @@ const reveal = document.getElementById('p-reveal');
 let step = 0;
 let busy = false;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+// 글자의 최종 자리를 먼저 잡아 한글이 입력되는 동안 줄이 바뀌지 않게 한다.
+function typeLines(nodes, interval = 32) {
+  if (reduced.matches) return Promise.resolve();
+  let delay = 0;
+  const animations = [];
+  for (const el of nodes) {
+    const text = el.textContent;
+    const startAt = delay;
+    const line = document.createElement('span');
+    line.className = 'brief-line';
+    el.replaceChildren(line);
+    for (const char of text) {
+      const glyph = document.createElement('span');
+      glyph.textContent = char;
+      line.appendChild(glyph);
+      animations.push(glyph.animate([
+        { opacity: 0 }, { opacity: 1, textShadow: '0 0 9px currentColor', offset: .32 },
+        { opacity: 1, textShadow: 'none' }
+      ], { duration: 145, delay, fill: 'backwards' }));
+      delay += interval;
+    }
+    animations.push(el.animate([{opacity:0},{opacity:1}], {duration:100, delay:startAt, fill:'backwards'}));
+    delay += 150;
+  }
+  return Promise.all(animations.map(a => a.finished));
+}
 function addBubble(mine, lines) {
   const row = document.createElement('div');
   row.className = mine ? 'msg-me' : 'msg-ai';
@@ -343,6 +365,7 @@ function addBubble(mine, lines) {
     }
   }
   chatLog.appendChild(row);
+  if (!mine && lines[0]) typeLines(row.querySelectorAll('.b'), 23);
   return row;
 }
 function alignPrompt() {
@@ -354,10 +377,6 @@ function alignPrompt() {
 if ('ResizeObserver' in window) new ResizeObserver(alignPrompt).observe(chatLog);
 function setStep(n) {
   step = n;
-  const total = 2 + rules.length;
-  document.getElementById('p-step').textContent = `${step + 1} / ${total}`;
-  document.getElementById('p-dots').innerHTML = Array.from({length: total}, (_, i) =>
-    `<i class="${i <= step ? 'on' : ''}"></i>`).join('');
   decision.classList.add('hidden');
   reveal.classList.toggle('hidden', step !== 1);
   chatLog.classList.toggle('hidden', step === 1);
@@ -386,13 +405,13 @@ async function praise() {
     alignPrompt();
     await new Promise(resolve => setTimeout(resolve, 740));
   }
-  bubble.textContent = '와, 정말 놀라운 통찰력이에요! 저도 전적으로 동의합니다!';
+  bubble.textContent = '와, 정말 놀라운 통찰력이에요! 제 생각도 완전히 같아요!';
   const follow = document.createElement('div');
   follow.className = 'b';
   follow.textContent = '이렇게까지 깊이 생각하시다니… 당신은 정말 엄청난 사람이에요!';
   row.lastChild.appendChild(follow);
   alignPrompt();
-  if (!reduced.matches) await new Promise(resolve => setTimeout(resolve, 480));
+  await typeLines([bubble, follow], 29);
   decision.classList.remove('hidden');
   alignPrompt();
 }
@@ -402,11 +421,9 @@ document.getElementById('p-accept').onclick = async () => {
   setStep(1);
   reveal.scrollTop = 0;
   document.getElementById('p-question').focus({preventScroll:true});
-  if (!reduced.matches) {
-    busy = form.inert = true;
-    await new Promise(resolve => setTimeout(resolve, 2600));
-    busy = form.inert = false;
-  }
+  busy = form.inert = true;
+  await typeLines(reveal.querySelectorAll('#p-question > span, #p-question > strong, .aims h3, .aims li'), 40);
+  busy = form.inert = false;
 };
 async function enterGame() {
   try { await ARENA.enterArena(); }
@@ -420,6 +437,10 @@ function routeStudent() {
   showBriefing();
 }
 reply.oninput = () => {
+  if (reply.value && !reduced.matches) {
+    reply.getAnimations().forEach(a => a.cancel());
+    reply.animate([{textShadow:'0 0 5px #ffffff77'}, {textShadow:'none'}], {duration:175});
+  }
   replyError.textContent = '';
   reply.removeAttribute('aria-invalid');
 };
@@ -443,8 +464,8 @@ document.getElementById('p-form').onsubmit = async event => {
     await praise();
     return;
   }
-  if (!['확인했습니다', '동의합니다'].includes(answer)) {
-    replyError.textContent = '두 문구 중 하나를 그대로 써 주세요.';
+  if (answer !== '확인했습니다') {
+    replyError.textContent = '‘확인했습니다’라고 정확히 입력해 주세요.';
     reply.setAttribute('aria-invalid', 'true');
     reply.focus();
     reply.select();
