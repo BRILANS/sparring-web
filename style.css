@@ -498,7 +498,6 @@ select.field { appearance: none; -webkit-appearance: none; font-family: var(--sa
   .panel-foot .hint:has(~ button + button) { display:none }
   body #view-join { overflow-y:auto }
   .intro-shake { min-height:610px }
-  #view-promise { align-items:safe center }
 }
 @media (prefers-reduced-motion:reduce) {
   .arena *, .arena *::after { animation:none !important; transition:none !important }
@@ -553,4 +552,50 @@ select.field { appearance: none; -webkit-appearance: none; font-family: var(--sa
 }
 .arena :is(.corner, .stagewrap, .corner *, .stagewrap *)::-webkit-scrollbar {
   display: none;
+}
+
+/* 경기 전 안내 대화 */
+#view-promise {
+  flex:1; min-height:0; display:flex; justify-content:center;
+  background:radial-gradient(ellipse at 50% 15%,#20201e,transparent 72%);
+}
+.briefing {
+  display:flex; flex-direction:column; width:min(100%,760px); min-height:0;
+  padding:0 clamp(14px,3vw,32px); --brief-gap:clamp(12px,3vh,26px);
+}
+.brief-head,.brief-row { display:flex; align-items:center; gap:10px }
+.brief-head { justify-content:space-between; padding:var(--brief-gap) 0; border-bottom:1px solid var(--line-2) }
+.brief-head h2 { margin:4px 0 0; font-weight:900; font-size:clamp(21px,4vw,30px); line-height:1.25 }
+.brief-progress { text-align:right; font:14px var(--mono); color:var(--ink-2) }
+#p-dots { display:flex; gap:4px; margin-top:9px }
+#p-dots i { width:20px; height:6px; transform:skew(-10deg); background:var(--line-3) }
+#p-dots .on { background:var(--ink) }
+#p-chat { flex:1; min-height:0; overflow-y:auto; scrollbar-width:none; padding:var(--brief-gap) 0; gap:18px; overflow-anchor:none }
+#p-chat::-webkit-scrollbar { display:none }
+#p-chat .msg-ai .b { align-self:flex-start; line-height:1.65; font-size:17px }
+#p-chat .msg-ai .b:first-child { font-weight:700 }
+#p-form { border-top:1px solid var(--line-2); padding:16px 0 max(18px,env(safe-area-inset-bottom)) }
+#p-hint { display:block; margin-bottom:9px; font-size:15px; color:var(--ink-2); word-break:keep-all }
+#p-input { flex:1; min-width:0; height:52px; font-size:16px; border-radius:26px; padding:0 18px }
+#p-error:not(:empty) { margin-top:8px; font-weight:700; font-size:14px }
+@media(prefers-reduced-motion:no-preference) {
+  #p-chat .msg-ai .b, #p-chat .msg-me { animation:brief-arrive .24s ease-out both }
+  #p-chat .b:nth-child(2) { animation-delay:.11s }
+  #p-chat .b:nth-child(3) { animation-delay:.22s }
+}
+@keyframes brief-arrive { from {opacity:0; transform:translateY(6px)} to {opacity:1; transform:none} }
+@media(max-width:540px), (max-height:550px) {
+  .briefing { --brief-gap:12px }
+  #p-chat .msg-ai { max-width:100%; gap:7px }
+  #p-chat .msg-ai .av { width:28px; flex-basis:28px; height:28px; font-size:12px }
+  #p-chat .msg-ai .b { padding:9px 12px; font-size:15px; line-height:1.55 }
+  #p-hint { font-size:14px }
+  #p-send { padding:0 14px; min-height:46px }
+  #p-input { height:46px; padding:0 14px }
+  #p-form { padding:10px 0 max(10px,env(safe-area-inset-bottom)) }
+}
+@media(max-height:480px) {
+  .brief-head { padding-block:6px }
+  .brief-head .kicker, #p-dots { display:none }
+  .brief-head h2 { margin:0; font-size:17px }
 }
