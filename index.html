@@ -8,7 +8,7 @@
 <title>생각 스파링</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;700;900&family=Nanum+Gothic+Coding:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=arena2">
+<link rel="stylesheet" href="style.css?v=palm1">
 <style>
 /* ---------- 입장(오프닝) ---------- */
 #view-join { flex: 1; position: relative; overflow: hidden; background: radial-gradient(ellipse at 50% 30%, #2e2e2c 0%, #151515 55%, #090909 100%); }
@@ -36,15 +36,12 @@
 .join label { display: flex; flex-direction: column; gap: 6px; font-family: var(--mono); font-size: 13px; color: var(--dim); }
 .join input { height: 58px; background: var(--field); border: 1.5px solid var(--line-3); border-radius: 8px; color: var(--ink); font-family: var(--mono); font-size: 26px; text-align: center; }
 .join input:focus { outline: none; border-color: var(--ink); }
-.join #code { width: 230px; letter-spacing: .35em; }
-.join #seat { width: 120px; }
 .join .btn { min-height: 58px; border-radius: 8px; font-size: 18px; padding: 0 28px; }
 .join .note { margin-top: 14px; font-family: var(--mono); font-size: 13px; color: #9a978e; text-align: center; }
 .join .err { margin-top: 12px; border: 1.5px solid var(--ink); border-radius: 10px; padding: 8px 16px; font-weight: 700; }
 .dark, .flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
 .dark { background: #000; z-index: 5; }
 .flash { background: var(--ink); z-index: 4; }
-.skip-hint { position: absolute; right: 20px; bottom: 16px; font-family: var(--mono); font-size: 13px; color: var(--mute); z-index: 6; display: none; }
 
 /* 처음 한 번만 재생. 다 끝난 모습이 기본 모양이다. */
 .play .dark { animation: o-dark .3s linear .35s both; opacity: 1; }
@@ -57,27 +54,24 @@
 .play .ring.b { animation: o-ring .9s ease-out .85s both; }
 .play .intro-shake { animation: o-shake .45s linear .75s both; }
 .play .flash { animation: o-flash .4s linear .75s both; }
-.play .t1 { animation: o-type .4s steps(14, end) 2s both; }
-.play .t2 { animation: o-type .8s steps(6, end) 2.5s both; }
-.play .t3 { animation: o-type .5s steps(18, end) 3.4s both; }
-.play .titles .caret { animation: o-show .01s linear 3.3s both, caret 1s steps(1) 3.3s infinite; }
-.play .intro-zoom { animation: o-zoom .65s cubic-bezier(.6, 0, .2, 1) 4.1s both; }
-.play .join { animation: o-in .45s ease-out 4.7s both; }
-.play .skip-hint { display: block; animation: o-out .3s linear 4.5s both; }
+.play .t1 { animation: o-type .4s steps(14, end) 1.18s both; }
+.play .t2 { animation: o-type .55s steps(6, end) 1.6s both; }
+.play .t3 { animation: o-type .4s steps(18, end) 2.15s both; }
+.play .titles .caret { animation: o-show .01s linear 2.15s both, caret 1s steps(1) 2.15s infinite; }
+.play .intro-zoom { animation: o-zoom .48s cubic-bezier(.6, 0, .2, 1) 2.55s both; }
 @keyframes o-dark { from { opacity: 1; } to { opacity: 0; } }
 @keyframes o-fly { from { transform: translateX(-900px); } to { transform: translateX(0); } }
 @keyframes o-fly-r { from { transform: translateX(900px); } to { transform: translateX(0); } }
-@keyframes o-rec { 0% { transform: translateX(0); } 35% { transform: translateX(-34px); } 100% { transform: translateX(-14px); } }
-@keyframes o-rec-r { 0% { transform: translateX(0); } 35% { transform: translateX(34px); } 100% { transform: translateX(14px); } }
+@keyframes o-rec { 0% { transform: translateX(8px); } 35% { transform: translateX(-34px); } 100% { transform: translateX(-14px); } }
+@keyframes o-rec-r { 0% { transform: translateX(-8px); } 35% { transform: translateX(34px); } 100% { transform: translateX(14px); } }
 @keyframes o-punch { 0% { transform: scale(1.42); } 100% { transform: scale(1); } }
 @keyframes o-ring { 0% { opacity: .9; transform: scale(.3); } 100% { opacity: 0; transform: scale(1.9); } }
 @keyframes o-shake { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(-9px, 5px); } 40% { transform: translate(7px, -6px); } 60% { transform: translate(-4px, 3px); } 80% { transform: translate(3px, -2px); } }
 @keyframes o-flash { 0% { opacity: .3; } 100% { opacity: 0; } }
 @keyframes o-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes o-show { from { visibility: hidden; } to { visibility: visible; } }
-@keyframes o-zoom { from { transform: scale(1.6); } to { transform: scale(1); } }
+@keyframes o-zoom { from { transform: scale(1.15); } to { transform: scale(1); } }
 @keyframes o-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-@keyframes o-out { from { opacity: 1; } to { opacity: 0; } }
 /* 장갑이 날아오기 전에는 커진 모습에서 시작 */
 .play .gloves { transform: scale(1.35); }
 
@@ -95,8 +89,6 @@
   .titles .t2 { font-size: 48px; }
   .titles .t1 { letter-spacing: .12em; }
   .join { top: 350px; }
-  .join #code { width: 180px; font-size: 22px; }
-  .join #seat { width: 90px; font-size: 22px; }
 }
 
 /* ---------- 경기 규칙 ---------- */
@@ -117,51 +109,72 @@
 .rule-list span { width: 26px; }
 @media (max-width: 900px) { .rules { grid-template-columns: 1fr; gap: 20px; } .rule-list { display: none; } .rule-card { padding: 24px; } .rule-card h2 { font-size: 26px; } }
 
-/* 입장 선택 */
+/* 타이틀을 누르면 다음 장면으로 전환 */
 body #view-join { min-height:0; overflow-y:auto; overflow-x:hidden }
-#view-join .intro-shake { min-height:680px }
-.join { top:438px }
-.entry-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; width:min(460px,100%) }
-.entry-choice { background:#111; color:var(--ink); border:1.5px solid var(--line-4); padding:20px 10px 17px; border-radius:10px; cursor:pointer; text-align:center }
-.entry-choice span { display:block; font-size:26px; font-weight:900; line-height:1.35 }
-.entry-choice small { display:block; margin-top:6px; color:var(--dim); font:14px var(--mono) }
-.entry-choice:enabled:is(:hover,:focus-visible), #school-mode { background:var(--ink); color:#121212; border-color:var(--ink) }
-.entry-choice:enabled:is(:hover,:focus-visible) small, #school-mode small { color:#454340 }
-.entry-choice:enabled:is(:hover,:focus-visible) { outline:2px solid var(--ink); outline-offset:4px }
+body:has(#view-join:not(.hidden)) .ai-banner { display:none }
+#view-join .intro-shake { min-height:570px; top:max(0px,calc(47% - 285px)) }
+#touch-start { position:absolute; inset:0; width:100%; border:0; padding:0; background:none; cursor:pointer; z-index:6 }
+#touch-start span { position:absolute; top:484px; left:50%; transform:translateX(-50%); white-space:nowrap; font:700 18px var(--mono); letter-spacing:.11em; padding:12px 16px }
+#touch-start span::before { content:'▶'; font-size:.85em; margin-right:12px }
+#touch-start:focus-visible span { outline:2px solid var(--ink); outline-offset:3px }
+@media(prefers-reduced-motion:no-preference) {
+  #touch-start span { animation:breathe 2.1s ease-in-out infinite }
+  .play #touch-start { animation:o-in .35s ease-out 2.95s both }
+  #entry-panel { animation:o-in .32s ease-out both }
+  .entry-choice { transition:color .15s, background .15s, transform .18s }
+}
+@keyframes breathe { 0%,100% { opacity:1 } 50% { opacity:.52 } }
+@media(max-height:700px) { #touch-start span { top:398px } #view-join .intro-shake { min-height:475px; top:max(0px,calc(45% - 237px)) } }
+@media(max-width:700px) {
+  #touch-start span { top:350px; font-size:16px }
+  #view-join .intro-shake { min-height:430px; top:max(0px,calc(43% - 200px)) }
+  .titles .t3 { font-size:15px }
+  .play .intro-zoom { animation:none }
+}
+@media(max-width:355px) { .titles .t2 { font-size:40px } }
+
+/* 모드 선택과 입장 */
+#view-join.selecting .intro-zoom { display:none }
+#view-join.selecting .intro-shake { position:relative; top:auto; display:grid; place-items:center; min-height:100%; padding:36px 0 }
+#entry-panel { position:static; width:100%; max-width:1000px; gap:30px; padding:0 26px }
+.entry-layout { display:grid; width:100%; grid-template-columns: 35% 1fr; align-items:center; min-height:340px; position:relative }
+.entry-layout::before { content:''; position:absolute; left:41%; height:100%; width:2px; background:linear-gradient(transparent,#cecbc2 22%,#cecbc2 78%,transparent); transform:skew(-8deg) }
+#mode-preview { grid-column:2; grid-row:1; text-align:center; padding-left:9%; word-break:keep-all }
+.mode-kicker { font:15px var(--mono); color:var(--dim); letter-spacing:.23em }
+#mode-preview h2 { font-weight:900; font-size:clamp(56px,6.5vw,82px); line-height:1.2; margin:8px 0; letter-spacing:.02em }
+#mode-preview h2::after { content:''; display:inline-block; height:.76em; width:4px; margin-left:10px; background:var(--ink) }
+@media(prefers-reduced-motion:no-preference) { #mode-preview h2::after { animation:caret 1s steps(1) infinite } }
+.mode-caption { font-size:17px; color:var(--ink-2) }
+.entry-pair, #school-entry { grid-column:1; grid-row:1; width:100%; min-width:0 }
+.entry-pair { display:grid; gap:14px }
+.entry-choice { background:#111; color:var(--ink); border:1.5px solid var(--line-4); padding:18px; border-radius:8px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px }
+.entry-choice span { font-size:24px; font-weight:900; line-height:1.4 }
+.entry-choice small { color:var(--dim); font:14px var(--mono) }
+.entry-choice.chosen { background:var(--ink); color:#121212; border-color:var(--ink); transform:translateX(6px) }
+.entry-choice.chosen small { color:#454340 }
+.entry-choice:focus-visible { outline:2px solid var(--ink); outline-offset:4px }
 .entry-choice:disabled { cursor:default; border-style:dashed }
 .entry-back { background:none; border:0; cursor:pointer; color:var(--ink-2); font:14px var(--mono); padding:15px }
 .entry-back:hover { text-decoration:underline }
-#school-entry { text-align:center; max-width:100% }
-#school-entry label { text-align:left }
+#school-entry form { display:grid; grid-template-columns:1fr; gap:12px }
+#school-entry label { text-align:left; min-width:0 }
+#view-join #school-entry input { width:100%; min-width:0; height:52px; font-size:22px; letter-spacing:.2em }
+#join-btn { margin-top:6px; min-height:52px }
 #school-entry .note { word-break:keep-all }
 #school-entry .err { font-size:14px }
-.join #seat { width:146px; letter-spacing:.1em }
-body:has(#view-join:not(.hidden)) .ai-banner { display:none }
-@media(max-height:700px) and (min-width:701px) {
-  .join { top:365px }
-  #view-join .intro-shake { min-height:580px }
-}
-@media(max-width:700px) {
-  .join { top:335px }
-  .entry-pair { gap:10px; max-width:370px }
+@media(max-width:760px) {
+  #entry-panel { padding:0 18px; max-width:440px; gap:16px }
+  .entry-layout { display:flex; flex-direction:column; gap:32px; min-height:0 }
+  .entry-layout::before { display:none }
+  #mode-preview { padding:0 }
+  #mode-preview h2 { font-size:48px }
+  .mode-kicker { font-size:13px; letter-spacing:.13em }
+  .mode-caption { font-size:15px }
+  .entry-choice.chosen { transform:none }
   .entry-choice span { font-size:21px }
-  .entry-choice small { font-size:13px }
-  #view-join .intro-shake { min-height:550px }
-  #school-entry { width:min(360px,100%) }
-  #view-join .join form { display:grid; grid-template-columns:1.25fr 1fr; gap:12px }
-  #view-join .join #seat, #view-join .join #code { width:100%; min-width:0; height:50px; font-size:21px; letter-spacing:.1em }
-  #school-entry label { min-width:0 }
-  #join-btn { grid-column:1/-1; min-height:50px }
-  #school-entry .note { margin-top:8px }
-
-  .titles .t3 { font-size:15px }
-  #view-join .join #seat, #view-join .join #code { box-sizing:border-box }
-}
-@media(max-height:640px) and (max-width:700px) {
-  .gloves { top:0 }
-  .titles { top:155px }
-  .titles .t2 { font-size:40px }
-  .join { top:282px }
+  #view-join #school-entry form { grid-template-columns:1.2fr 1fr; gap:10px }
+  #view-join #school-entry input { font-size:20px; letter-spacing:.08em }
+  #join-btn { grid-column:1/-1 }
 }
 </style>
 </head>
@@ -181,7 +194,14 @@ body:has(#view-join:not(.hidden)) .ai-banner { display:none }
         <span class="t3">논리로 맞붙어 생각을 단련하는 시간</span>
       </div>
     </div>
-    <div class="join">
+    <button type="button" id="touch-start"><span>터치하면 시작</span></button>
+    <div class="join hidden" id="entry-panel">
+      <div class="entry-layout">
+        <div id="mode-preview">
+          <div class="mode-kicker"></div>
+          <h2></h2>
+          <div class="mode-caption"></div>
+        </div>
       <div id="entry-choices" class="entry-pair" role="group" aria-label="입장 모드 선택">
         <button id="school-mode" class="entry-choice" type="button"><span>교육용</span><small>수업 참여</small></button>
         <button id="solo-mode" class="entry-choice" type="button"><span>개인용</span><small>자유 대결</small></button>
@@ -203,12 +223,13 @@ body:has(#view-join:not(.hidden)) .ai-banner { display:none }
         <button type="button" class="entry-choice" disabled><span>Vs. AI</span><small>준비 중</small></button>
         <button type="button" class="entry-choice" disabled><span>Vs. 누군가</span><small>준비 중</small></button>
       </div>
+      </div>
       <button type="button" class="entry-back hidden" id="entry-back">← 모드 다시 선택</button>
     </div>
   </div>
   <div class="flash"></div>
   <div class="dark"></div>
-  <div class="skip-hint">화면을 누르면 건너뛰어요</div>
+
 </section>
 
 <!-- 2. 경기 규칙(약속) -->
@@ -255,7 +276,7 @@ body:has(#view-join:not(.hidden)) .ai-banner { display:none }
 
 <script src="config.js"></script>
 <script src="common.js?v=styles1"></script>
-<script src="dots.js?v=arena2"></script>
+<script src="dots.js?v=palm1"></script>
 <script src="app.js?v=entry5"></script>
 <script src="mode-hub.js?v=arena2"></script>
 <script src="mode-detective.js"></script>
@@ -268,8 +289,8 @@ const views = ['join', 'promise', 'arena'];
 function show(v) { views.forEach((x) => document.getElementById(`view-${x}`).classList.toggle('hidden', x !== v)); }
 
 // ---------- 오프닝 ----------
-document.getElementById('glove-l').innerHTML = DOTS.gloveSVG(6);
-document.getElementById('glove-r').innerHTML = DOTS.gloveSVG(6);
+document.getElementById('glove-l').innerHTML = DOTS.gloveSVG(4);
+document.getElementById('glove-r').innerHTML = DOTS.gloveSVG(4, true);
 const joinView = document.getElementById('view-join');
 let introTimer;
 function playIntro() {
@@ -279,23 +300,48 @@ function playIntro() {
   if (reduce || seen) return;
   try { sessionStorage.setItem('sp_intro', '1'); } catch {}
   joinView.classList.add('play');
-  joinView.querySelector('.join').inert = true;
-  introTimer = setTimeout(endIntro, 5300);
-  joinView.addEventListener('pointerdown', skipIntro);
-  document.addEventListener('keydown', skipIntro);
-}
-function skipIntro(e) {
-  if (!joinView.classList.contains('play')) return;
-
-  endIntro();
+  introTimer = setTimeout(endIntro, 3500);
 }
 function endIntro() {
   clearTimeout(introTimer);
   joinView.classList.remove('play');
-  joinView.removeEventListener('pointerdown', skipIntro);
-  document.removeEventListener('keydown', skipIntro);
-  joinView.querySelector('.join').inert = false;
 }
+const startButton = document.getElementById('touch-start');
+const panel = document.getElementById('entry-panel');
+const preview = document.getElementById('mode-preview');
+const modeCopy = {
+  school: ['선생님과 함께하는 수업', '교육용', '경기 코드와 학번으로 AI와 겨뤄요'],
+  solo: ['내가 고르는 스파링 상대', '개인용', 'AI 또는 다른 사람과 겨뤄요'],
+};
+function previewMode(mode) {
+  if (preview.dataset.mode === mode) return;
+  preview.dataset.mode = mode;
+  [...preview.children].forEach((el, i) => { el.textContent = modeCopy[mode][i]; });
+  for (const button of document.querySelectorAll('#entry-choices button')) {
+    button.classList.toggle('chosen', button.id === mode + '-mode');
+  }
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    preview.getAnimations().forEach(a => a.cancel());
+    preview.animate([{opacity:.2,transform:'translateX(16px)'},{opacity:1,transform:'none'}], {duration:240,easing:'ease-out'});
+  }
+}
+startButton.onclick = () => {
+  endIntro();
+  joinView.classList.add('selecting');
+  startButton.classList.add('hidden');
+  panel.classList.remove('hidden');
+  chooseEntry(null);
+};
+document.addEventListener('keydown', e => {
+  if (joinView.classList.contains('hidden') || e.repeat) return;
+  if (!startButton.classList.contains('hidden') && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    startButton.click();
+  } else if (e.key === 'Escape' && joinView.classList.contains('selecting')) {
+    e.preventDefault();
+    entryBack.click();
+  }
+});
 
 // ---------- 경기 규칙 ----------
 const PROMISES = [
@@ -324,21 +370,42 @@ document.getElementById('p-next').onclick = () => {
 
 // ---------- 입장 ----------
 const entryBack = document.getElementById('entry-back');
-let lastChoice;
+let lastChoice = 'school';
 function chooseEntry(mode) {
   if (document.getElementById('join-btn').disabled) return;
   document.getElementById('entry-choices').classList.toggle('hidden', !!mode);
   document.getElementById('school-entry').classList.toggle('hidden', mode !== 'school');
   document.getElementById('solo-entry').classList.toggle('hidden', mode !== 'solo');
-  entryBack.classList.toggle('hidden', !mode);
+  panel.classList.toggle('inside', !!mode);
+  entryBack.textContent = mode ? '← 모드 다시 선택' : '← 처음으로';
+  entryBack.classList.remove('hidden');
+  previewMode(mode || lastChoice);
   document.getElementById('join-error').classList.add('hidden');
   if (mode) lastChoice = mode;
   if (!mode) document.getElementById('join-form').reset();
   const target = mode === 'school' ? 'code' : mode === 'solo' ? 'entry-back' : lastChoice + '-mode';
   document.getElementById(target).focus();
 }
-for (const mode of ['school','solo']) document.getElementById(mode + '-mode').onclick = () => chooseEntry(mode);
-entryBack.onclick = () => chooseEntry(null);
+for (const mode of ['school','solo']) {
+  const button = document.getElementById(mode + '-mode');
+  button.onpointerenter = button.onfocus = () => previewMode(mode);
+  button.onpointerleave = () => {
+    if (document.activeElement?.closest('#entry-choices')) previewMode(document.activeElement.id.split('-')[0]);
+  };
+  button.onclick = () => chooseEntry(mode);
+  button.onkeydown = e => {
+    if (!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) return;
+    e.preventDefault();
+    document.getElementById(mode === 'school' ? 'solo-mode' : 'school-mode').focus();
+  };
+}
+entryBack.onclick = () => {
+  if (panel.classList.contains('inside')) return chooseEntry(null);
+  panel.classList.add('hidden');
+  joinView.classList.remove('selecting');
+  startButton.classList.remove('hidden');
+  startButton.focus();
+};
 document.getElementById('join-form').onsubmit = async (event) => {
   event.preventDefault();
   const err = document.getElementById('join-error');

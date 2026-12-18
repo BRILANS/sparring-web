@@ -202,14 +202,43 @@
     const shave = x > 238 || (x - 188) * 62 - (y - 8) * 50 > 0; // 손끝을 깎는다
     return (mitt || thumb || cuff) && !thumbGap && !band && !seam && !shave;
   }
-  function gloveSVG(S = 6) {
+  // 손바닥 쪽은 위로 감긴 엄지, 접힌 손가락과 손목 끈이 보인다.
+  function palmLight(x, y) {
+    const dx = x - 168, dy = y - 108;
+    const cuff = x >= 26 && x <= 101 && y >= 50 && y <= 134;
+    const thumb = ((x - 165) / 64) ** 2 + ((y - 51 - .16 * dx) / 26) ** 2;
+    const mitt = (dx / 88) ** 2 + (dy / 78) ** 2;
+    if (x > 238 || (x - 188) * 62 - (192 - y) * 50 > 0) return 0;
+    if (thumb <= 1) return .44 + .52 * Math.sqrt(1 - thumb);
+    if (thumb < 1.55 && x > 102) return 0;
+    if (cuff && x < 91) {
+      if (x > 54 && x < 63) return 0;
+      if (x < 54) return .63;
+      return Math.abs(y-92) < 9 ? .2 : .76;
+    }
+    if (mitt > 1 && !cuff) return 0;
+    const crease = 165 - .004 * (y-116)**2;
+    if (x > crease + 6) {
+      const fold = Math.abs(y - 103 - .18 * (x-172));
+      if (fold < 4 && x < 212) return 0;
+      return .4 + .55 * Math.sqrt(Math.max(0, 1 - mitt));
+    }
+    if (x > crease - 4 || (x >= 91 && x < 99)) return 0;
+    if (x < 150 && Math.abs(y - 104) < 16) {
+      const phase = Math.abs(((x - 98) % 22) - 11);
+      return Math.abs(Math.abs(y - 104) - phase) < 4 ? 1 : 0;
+    }
+    return .15 + .48 * Math.min(1, Math.abs(y - 105) / 64);
+  }
+  function gloveSVG(S = 6, palm = false) {
     const r = rng(3);
     let out = '';
     for (let gy = 0; gy < 200; gy += S) {
       for (let gx = 0; gx < 262; gx += S) {
         const x = gx + ((gy / S) % 2 ? S / 2 : 0), y = gy;
-        if (!inGlove(x, y)) continue;
-        const light = Math.max(0, 1 - Math.hypot((x - 150) / 210, (y - 20) / 210));
+        if (!palm && !inGlove(x, y)) continue;
+        const light = palm ? palmLight(x, y) : Math.max(0, 1 - Math.hypot((x - 150) / 210, (y - 20) / 210));
+        if (palm && !light) continue;
         const rad = Math.max(0.8, 0.8 + 2.4 * light + (r() - 0.5) * 0.4) * (S / 6);
         out += `<circle cx="${x}" cy="${y}" r="${rad.toFixed(1)}"/>`;
       }

@@ -496,8 +496,6 @@ select.field { appearance: none; -webkit-appearance: none; font-family: var(--sa
   .panel-head { padding-block:4px }
   .panel-foot { max-height:35%; overflow:auto; padding-block:5px }
   .panel-foot .hint:has(~ button + button) { display:none }
-  body #view-join { overflow-y:auto }
-  .intro-shake { min-height:610px }
   #view-promise { align-items:safe center }
 }
 @media (prefers-reduced-motion:reduce) {
@@ -505,12 +503,6 @@ select.field { appearance: none; -webkit-appearance: none; font-family: var(--sa
 }
 
 .today div { word-break:keep-all; overflow-wrap:anywhere }
-@media (max-height:710px) {
-  body #view-join { overflow-y:auto; min-height:0 }
-  #view-join .intro-shake { min-height:640px }
-}
 @media (max-width:355px) {
-  #view-join .join form { gap:8px }
-  #view-join .join #code { width:160px }
   .panel-foot:has(button + button) button { padding-inline:6px; font-size:14px }
 }
