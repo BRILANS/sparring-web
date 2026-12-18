@@ -28,7 +28,7 @@
           return `<a href="#${k}" data-k="${k}" class="${on ? '' : 'off'}" ${on ? '' : 'aria-disabled="true"'}><span class="n">${icon(k)}</span><div><b>${name}</b><span class="d">${d}</span></div><span class="st">${st}</span></a>`;
         }).join('')}</nav>
         <p class="hint" style="margin-top:16px">선생님이 연 종목만 고를 수 있어요. 잠긴 종목은 흐리게 보여요.</p>`;
-      body.querySelectorAll('.menu a').forEach((a) => (a.onclick = (e) => { e.preventDefault(); A.go(a.dataset.k); }));
+      body.querySelectorAll('.menu a').forEach((a) => (a.onclick = (e) => { e.preventDefault(); A.go(a.dataset.k, { intro: true }); }));
       body.querySelectorAll('.menu a:not(.off)').forEach(a => {
         const react = () => A.fig?.look(({detective:'left', agree:'right', sparring:'down', records:'left'})[a.dataset.k], 800);
         a.onpointerenter = a.onfocus = react;

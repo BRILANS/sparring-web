@@ -28,8 +28,35 @@
   A.register = (name, def) => { A.modes[name] = def; };
   A.allowed = (name) => name === 'hub' || name === 'records' || (A.st && A.st.session.modes.includes(name));
 
+  const intros = {
+    detective: ['AI가 쓴 글 속에 숨은 함정', '오류 탐정', '수상한 문장의 오류를 밝혀요'],
+    agree: ['AI는 언제 생각을 바꿀까?', '동의 실험', '반박한 뒤 AI의 변화를 살펴봐요'],
+    sparring: ['내 근거는 얼마나 탄탄할까?', '생각 스파링', '근거를 들어 AI의 반론에 맞서요'],
+  };
+
+  function showIntro(view, name, start) {
+    const [lead, title, description] = intros[name];
+    view.innerHTML = `
+      <button class="game-back" type="button">← 종목 고르기</button>
+      <button class="game-start" type="button">
+        <span class="game-lead">${lead}</span>
+        <span class="game-title">${title}<i class="caret" aria-hidden="true"></i></span>
+        <span class="game-description">${description}</span>
+        <span class="game-touch">터치하면 시작</span>
+      </button>`;
+    $('.game-back', view).onclick = () => A.go('hub');
+    const play = $('.game-start', view);
+    play.onclick = () => {
+      if (!view.isConnected || switching || play.disabled) return;
+      play.disabled = true;
+      view.replaceChildren();
+      start();
+    };
+    play.focus({ preventScroll: true });
+  }
+
   let switching = false;
-  A.go = async (name, { push = true } = {}) => {
+  A.go = async (name, { push = true, intro = false } = {}) => {
     if (!A.modes[name]) name = 'hub';
     if (!A.allowed(name)) { toast('지금은 열려 있지 않은 종목이에요.'); name = 'hub'; }
     if (switching) return;
@@ -54,10 +81,18 @@
     wrap.appendChild(view);
     renderCorner();
     const def = A.modes[name];
-    A.setTop(def.top ? def.top() : { k: '', big: '' }, true);
     A.fig && A.fig.look(name === 'records' ? 'left' : 'right', 1400);
     switching = false;
-    try { await def.mount(view); } catch (e) { toast(e.message || '문제가 생겼어요.', 6000); }
+    const start = async () => {
+      A.setTop(def.top ? def.top() : { k: '', big: '' }, true);
+      try { await def.mount(view); } catch (e) { toast(e.message || '문제가 생겼어요.', 6000); }
+    };
+    if (intro && Object.hasOwn(intros, name)) {
+      A.setTop({ k: `${A.st.session.lessonNo}차시`, big: 'READY' }, true);
+      showIntro(view, name, start);
+      return;
+    }
+    await start();
   };
   window.addEventListener('hashchange', () => {
     const name = location.hash.slice(1) || 'hub';
@@ -241,7 +276,7 @@
     $('#toc').querySelectorAll('button').forEach((b) => (b.onclick = () => {
       if (b.dataset.k === A.mode) { $('#corner').classList.remove('open'); return; }
       if (b.classList.contains('locked')) { toast('선생님이 아직 열지 않은 종목이에요.'); return; }
-      A.go(b.dataset.k);
+      A.go(b.dataset.k, { intro: true });
     }));
     const badge = $('.view[data-mode="hub"] .menu-toggle');
     if (badge) badge.textContent = `선수 ${cleared}/${games.length}`;

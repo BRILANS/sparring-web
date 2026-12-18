@@ -496,6 +496,8 @@ select.field { appearance: none; -webkit-appearance: none; font-family: var(--sa
   .panel-head { padding-block:4px }
   .panel-foot { max-height:35%; overflow:auto; padding-block:5px }
   .panel-foot .hint:has(~ button + button) { display:none }
+  body #view-join { overflow-y:auto }
+  .intro-shake { min-height:610px }
   #view-promise { align-items:safe center }
 }
 @media (prefers-reduced-motion:reduce) {
@@ -503,6 +505,44 @@ select.field { appearance: none; -webkit-appearance: none; font-family: var(--sa
 }
 
 .today div { word-break:keep-all; overflow-wrap:anywhere }
+@media (max-height:710px) {
+  body #view-join { overflow-y:auto; min-height:0 }
+  #view-join .intro-shake { min-height:640px }
+}
 @media (max-width:355px) {
+  #view-join .join form { gap:8px }
+  #view-join .join #code { width:160px }
   .panel-foot:has(button + button) button { padding-inline:6px; font-size:14px }
+}
+
+/* 경기장 오른쪽 종목 소개 */
+.game-back {
+  align-self:flex-start; border:0; background:transparent; cursor:pointer;
+  padding:16px 22px; color:var(--dim); font:14px var(--mono);
+}
+.game-back:hover { color:var(--ink) }
+.game-start {
+  flex:1; min-height:0; display:flex; flex-direction:column; align-items:center;
+  justify-content:safe center; width:100%; border:0; cursor:pointer; overflow-y:auto;
+  background:radial-gradient(ellipse at 50% 42%, #29292788, transparent 70%);
+  padding:24px 14px clamp(30px,10vh,110px); word-break:keep-all; text-align:center;
+}
+.game-start:focus-visible { outline:2px solid var(--dim); outline-offset:-5px }
+.game-lead { color:var(--dim); font:15px/1.6 var(--mono); letter-spacing:.18em }
+.game-title { font-size:clamp(46px,5.3vw,68px); font-weight:900; line-height:1.2; letter-spacing:.02em; margin:8px 0 }
+.game-title .caret { height:.78em; width:4px; margin-left:9px; vertical-align:baseline }
+.game-description { font-size:17px; color:var(--ink-2); text-wrap:balance }
+.game-touch { font:700 17px var(--mono); letter-spacing:.1em; margin-top:clamp(30px,8vh,80px) }
+.game-touch::before { content:'▶'; margin-right:10px; font-size:.8em }
+@media (prefers-reduced-motion:no-preference) {
+  .game-title { animation:o-type .42s steps(6,end) .18s both }
+  .game-description { animation:o-in .26s ease-out .52s both }
+  .game-touch { animation:o-in .3s ease-out .76s both, prompt-pulse 2s ease-in-out 1.1s infinite }
+}
+@keyframes prompt-pulse { 50% { opacity:.5 } }
+@media (max-width:540px) {
+  .game-lead { font-size:13px; letter-spacing:.09em }
+  .game-title { font-size:clamp(38px,11vw,48px) }
+  .game-description { font-size:15px }
+  .game-touch { font-size:16px }
 }
