@@ -2,13 +2,13 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#121212">
 <title>생각 스파링</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;700;900&family=Nanum+Gothic+Coding:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=arena2">
 <style>
 /* ---------- 입장(오프닝) ---------- */
 #view-join { flex: 1; position: relative; overflow: hidden; background: radial-gradient(ellipse at 50% 30%, #2e2e2c 0%, #151515 55%, #090909 100%); }
@@ -177,34 +177,36 @@
 <!-- 3. 경기장: 왼쪽 내 코너 · 가운데 VS 패널 · 오른쪽 종목 -->
 <section id="view-arena" class="arena hidden" aria-label="경기장">
   <aside class="corner" id="corner" aria-label="내 코너">
+    <button id="close-corner" class="btn small" type="button">닫기 ×</button>
     <div class="who" id="who"></div>
-    <div class="sec">목차</div>
+    <div id="player"></div>
+    <div class="sec" id="toc-title">목차</div>
     <nav class="toc" id="toc"></nav>
     <div class="sec" id="today-title">오늘 한 일</div>
     <div class="today" id="today"></div>
     <div class="extra" id="corner-extra"></div>
     <button class="btn small leave" id="leave" type="button">나가기</button>
   </aside>
-  <div class="vs" id="vs" aria-hidden="true">
+  <div class="vs" id="vs">
     <div class="bg"></div>
     <canvas id="vs-fig"></canvas>
     <svg class="edges" viewBox="0 0 240 1000" preserveAspectRatio="none"><line x1="81" y1="0" x2="0" y2="1000" stroke="#E9E7E1" stroke-width="3" vector-effect="non-scaling-stroke"/><line x1="240" y1="0" x2="159" y2="1000" stroke="#6E6B65" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
     <div class="ai-word">AI</div>
     <div class="vsbadge">VS</div>
     <div class="top" id="vs-top"></div>
-    <div class="bottom"><div class="k">AI 흔들림</div><div class="meter" id="vs-meter" role="img"></div><span class="ai-tag">AI</span></div>
+    <div class="bottom"><div class="k">AI 흔들림</div><div class="meter" id="vs-meter" role="img"></div><div class="reaction" role="status"></div></div>
   </div>
   <main class="stagewrap" id="stagewrap"></main>
 </section>
 
 <script src="config.js"></script>
 <script src="common.js"></script>
-<script src="dots.js"></script>
-<script src="app.js"></script>
-<script src="mode-hub.js"></script>
+<script src="dots.js?v=arena2"></script>
+<script src="app.js?v=arena2"></script>
+<script src="mode-hub.js?v=arena2"></script>
 <script src="mode-detective.js"></script>
 <script src="mode-agree.js"></script>
-<script src="mode-sparring.js"></script>
+<script src="mode-sparring.js?v=arena2"></script>
 <script src="mode-records.js"></script>
 <script>
 const { store, api, esc, toast } = SP;

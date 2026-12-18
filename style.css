@@ -199,7 +199,7 @@ select.field { appearance: none; -webkit-appearance: none; font-family: var(--sa
 @keyframes typing { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
 
 /* 스파링 글쓰기 시트 */
-.composer { border-top: 1px solid var(--line); background: var(--panel); padding: 12px 26px 16px; max-height: 62%; overflow-y: auto; }
+.composer { border-top: 1px solid var(--line); background: var(--panel); padding: 12px 26px 16px; margin-top: 16px; padding-inline: 0; }
 .composer h2 { margin: 0 0 4px; font-size: 17px; font-weight: 900; }
 .composer .reasons { display: grid; gap: 4px; }
 
@@ -248,12 +248,13 @@ select.field { appearance: none; -webkit-appearance: none; font-family: var(--sa
   align-items: center;
   gap: 20px;
   min-height: 88px;
-  padding: 0 24px;
+  padding: 14px 22px;
   border: 1.5px solid var(--line-2);
   border-radius: 12px;
   text-decoration: none;
 }
-.menu a .n { font-family: var(--mono); font-size: 15px; color: var(--line-4); width: 30px; }
+.menu a .n { color: var(--ink-2); flex: 0 0 38px; }
+.menu a svg { display: block; width: 100%; }
 .menu a b { display: block; font-weight: 900; font-size: 23px; }
 .menu a span.d { display: block; font-size: 15px; color: var(--dim); margin-top: 2px; }
 .menu a .st { margin-left: auto; font-family: var(--mono); font-size: 13px; color: var(--mute); white-space: nowrap; }
@@ -277,7 +278,7 @@ select.field { appearance: none; -webkit-appearance: none; font-family: var(--sa
   .stage-cap { display: none; }
   .speech { position: absolute; left: 0; right: 46%; top: 50px; margin: 0 16px; font-size: 14px; }
   .side { width: auto; border-left: 0; border-top: 2px solid var(--line); max-height: 40%; }
-  .panel-head, .panel-body, .panel-foot, .composer { padding-left: 16px; padding-right: 16px; }
+  .panel-head, .panel-body, .panel-foot { padding-left: 16px; padding-right: 16px; }
   .msg-me, .draft { max-width: 90%; width: auto; }
   .msg-ai { max-width: 96%; }
 }
@@ -286,8 +287,8 @@ select.field { appearance: none; -webkit-appearance: none; font-family: var(--sa
 }
 
 /* ================= 경기장(한 페이지) ================= */
-.arena { flex: 1; display: flex; min-height: 0; position: relative; overflow: hidden; }
-.corner { width: 330px; flex: 0 0 auto; background: var(--panel); padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; border-right: 1px solid var(--line); }
+.arena { flex: 1; display: flex; min-height: 0; position: relative; overflow: hidden; overflow: clip; }
+.corner { width: 230px; flex: 0 0 auto; background: var(--panel); padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; border-right: 1px solid var(--line); }
 .corner .who { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 13px; color: var(--dim); }
 .corner .sec { font-family: var(--mono); font-size: 12px; color: var(--mute); letter-spacing: .15em; margin-top: 12px; }
 .toc button { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 14px; border-radius: 8px; border: 1.5px solid transparent; background: transparent; color: var(--dim); font-weight: 700; font-size: 16px; text-align: left; cursor: pointer; }
@@ -329,7 +330,7 @@ select.field { appearance: none; -webkit-appearance: none; font-family: var(--sa
 .slam { animation: slam .45s cubic-bezier(.2, .9, .3, 1.2); }
 @keyframes slam { from { transform: scale(2.2); opacity: 0; } to { transform: none; opacity: 1; } }
 
-.stagewrap { flex: 1; min-width: 0; display: flex; flex-direction: column; border-left: 1px solid var(--line); position: relative; }
+.stagewrap { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; border-left: 1px solid var(--line); position: relative; }
 .view { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .view.out { animation: vout .26s ease-in forwards; }
 .view.in { animation: vin .4s cubic-bezier(.2, .8, .2, 1); }
@@ -360,7 +361,7 @@ select.field { appearance: none; -webkit-appearance: none; font-family: var(--sa
   .arena { flex-direction: column; }
   .corner { position: absolute; left: 0; top: 0; bottom: 0; z-index: 25; width: min(330px, 86vw); transform: translateX(-105%); transition: transform .25s; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0); }
   .corner.open { transform: none; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .55); }
-  .vs { width: auto; height: 150px; }
+  .vs { width: auto; height: 110px; }
   .vs .bg, .vs canvas { clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%); }
   .vs svg.edges, .vs .ai-word { display: none; }
   .vs .vsbadge { top: auto; bottom: 14px; left: 10px; font-size: 22px; }
@@ -374,4 +375,142 @@ select.field { appearance: none; -webkit-appearance: none; font-family: var(--sa
 }
 @media (prefers-reduced-motion: reduce) {
   .view.out, .view.in, .slam, .vs.punch, .vs.shake, .band.go, .vs .shock { animation: none !important; }
+}
+/* 선수 정보와 활동 진행률 */
+#close-corner { display:none }
+.corner .who { flex-wrap:wrap; gap:4px 12px; font-size:12px }
+.corner.home .who { border-bottom:1px dashed var(--line-3); padding-bottom:14px }
+.player-no { margin:22px 0; font:700 21px var(--mono); letter-spacing:.05em }
+.player-no b { font-size:44px; letter-spacing:-.06em }
+.progress-title { display:flex; justify-content:space-between; align-items:center; font-weight:700 }
+.progress-track,.score-bars { display:flex; gap:5px; margin-top:8px }
+.progress-track i,.score-bars i { flex:1; height:12px; border:1px solid var(--line-4); transform:skew(-12deg) }
+.progress-track i.filled,.score-bars i.filled { background:var(--ink); border-color:var(--ink) }
+#player p { color:var(--dim); font-size:14px; word-break:keep-all }
+.corner.home .extra { display:none }
+.corner.home .leave { margin-top:auto }
+.pin,.srow,.panel-head h1,.menu a,.hint { word-break:keep-all; overflow-wrap:anywhere }
+.panel-head h1 { text-wrap:balance }
+.menu a .st,.corner .sec,.today div span:first-child,.vs .bottom .k { color:var(--dim) }
+.menu a:is(:hover,:focus-visible) svg { transform:scale(1.12) }
+.menu a.off { opacity:.56 }
+.menu a > div { min-width:0 }
+.menu a .st { flex-shrink:0 }
+.view .panel-body.fade { mask-image:none; -webkit-mask-image:none }
+.ring-scroll .composer { background:transparent }
+.ring-scroll .composer .lbl { margin-top:12px }
+.ring-scroll .composer textarea { font-size:16px; line-height:1.6 }
+.ring-scroll .composer .count { color:var(--dim) }
+.ring-scroll .composer .reasons { gap:0 }
+.ring-scroll textarea { scroll-margin:18px }
+.panel-head,.panel-foot { flex-shrink:0 }
+.panel-head { max-height:30%; overflow:auto }
+.panel-foot { padding-bottom:max(12px,env(safe-area-inset-bottom)) }
+.vs .bottom { width:146px; left:12px; bottom:24px }
+.vs .bottom .meter { margin:7px auto; gap:5px; transform:skew(-10deg) }
+.vs .meter i { width:22px; height:16px; border-color:var(--line-4) }
+.vs .meter i.on { border-color:var(--ink) }
+.vs .reaction { font-size:13px; font-weight:700; color:var(--ink-2) }
+.vs.maxed .reaction { background:var(--ink); color:var(--bg); transform:skew(-7deg) }
+.vs.maxed .meter i { box-shadow:0 0 8px #ffffff66 }
+.vs[data-mode="agree"] .bottom,.vs[data-mode="detective"] .bottom { visibility:hidden }
+
+/* 경기 결과 */
+.finish-card { padding:clamp(14px,2vw,24px); overflow-wrap:anywhere }
+.scoreboard { padding-bottom:18px; margin-bottom:18px; border-bottom:1px dashed var(--line-4) }
+.score-label { font:700 14px var(--mono); letter-spacing:.12em; color:var(--ink-2) }
+.scoreboard h2 { font-size:clamp(25px,3vw,40px); font-weight:900; line-height:1.25; margin:12px 0 0 }
+.score-line { display:flex; align-items:center; gap:24px; margin:12px 0 20px }
+.score-line strong { font:900 68px/1 var(--sans); white-space:nowrap; letter-spacing:-.06em }
+.score-line small { font:700 20px var(--mono); letter-spacing:0; color:var(--dim) }
+.score-line > div { flex:1; font:700 14px var(--mono) }
+.score-bars i { height:26px; border-width:2px }
+.scoreboard ol { list-style:none; display:flex; padding:0; margin:0; gap:8px }
+.scoreboard li { flex:1; padding:10px 4px; border:1px solid var(--line-3); text-align:center; border-radius:6px; display:grid; font:13px/1.5 var(--mono); color:var(--ink-2) }
+.scoreboard li b { font:900 22px/1.55 var(--sans); color:var(--ink) }
+@media (prefers-reduced-motion:no-preference) {
+  .score-bars i.filled { animation:fill-meter .25s ease-out calc(var(--i)*.13s) backwards }
+  .vs.shake .meter { animation:meter-hit .5s ease-out }
+  .vs.maxed.shake .bg { animation:max-impact .65s ease-out }
+  .menu a svg { transition:transform .15s }
+}
+@keyframes fill-meter { from { opacity:.15; transform:skew(-12deg) scaleY(.25) } }
+@keyframes meter-hit { 35% { filter:invert(1); background:var(--ink); transform:skew(-10deg) scale(1.12) } }
+@keyframes max-impact { from { background:#77756e } }
+@media (min-width:901px) and (max-width:1090px) {
+  .corner { width:196px; padding-inline:12px }
+  .vs { width:188px }
+  .vs .top { left:62px }
+  .vs .top .big { font-size:19px }
+  .vs .bottom { width:116px }
+  .vs .meter i { width:18px }
+  .menu a { padding:12px; gap:12px }
+}
+@media (max-width:900px) {
+  #close-corner { display:inline-flex; align-self:flex-end }
+  .corner:not(.open) { visibility:hidden }
+  .corner.open { visibility:visible }
+  .corner .who { font-size:14px }
+  .ai-banner { font-size:13px; line-height:1.45; padding:6px 8px }
+  .ai-banner span { display:inline-block; white-space:nowrap }
+  .vs .top { top:12px; left:18px }
+  .vs .top .big { font-size:clamp(16px,4.8vw,21px) }
+  .vs .bottom { width:31%; max-width:148px; left:auto; right:5%; bottom:50%; transform:translateY(50%) }
+  .vs .meter i { width:16%; height:13px }
+  .vs .reaction { font-size:12px; line-height:1.4; word-break:keep-all }
+  .vs .vsbadge { left:14px; bottom:9px; font-size:18px; padding:0 8px }
+  .panel-head { gap:10px; padding:10px 14px }
+  .panel-head h1 { font-size:18px; line-height:1.32 }
+  .panel-body { padding:12px 14px }
+  .menu { gap:10px }
+  .menu a { gap:12px; padding:12px; min-height:76px }
+  .menu a .n { flex-basis:30px }
+  .menu a b { font-size:19px; line-height:1.35 }
+  .menu a span.d { font-size:14px; line-height:1.5 }
+  .menu a .st { font-size:12px }
+  .panel-foot { padding:9px 12px max(9px,env(safe-area-inset-bottom)); gap:7px }
+  .panel-foot .btn { font-size:15px; min-height:44px; padding:6px 13px }
+  .panel-foot .grow { min-width:0 }
+  .panel-foot .hint { font-size:13px; line-height:1.4 }
+  .panel-foot:has(button + button) .hint { flex-basis:100% }
+  .panel-foot:has(button + button) button { flex:1; white-space:nowrap }
+  .srow { grid-template-columns:70px minmax(0,1fr); gap:8px }
+  .score-line { gap:14px }
+  .score-line strong { font-size:50px }
+  .scoreboard li { font-size:11px }
+  .scoreboard ol { gap:4px }
+  .scoreboard li b { font-size:18px }
+  .arena:has(.stagewrap textarea:focus) .vs { display:none }
+  .arena:has(.stagewrap textarea:focus) .kicker { display:none }
+  .arena:has(.stagewrap textarea:focus) .panel-head { max-height:22% }
+  .panel-head .menu-toggle { min-width:44px; padding:0 12px }
+  .view[data-mode="hub"] .menu-toggle { font:700 13px var(--mono); padding:0 9px }
+  .view[data-mode="hub"] .panel-head h1 { font-size:17px }
+  .view[data-mode="hub"] .panel-head .kicker { display:none }
+  .arena:has(.stagewrap textarea:focus) .panel-foot .hint:has(~ button + button) { display:none }
+  #ag-msg { font-size:16px; max-height:20dvh }
+}
+@media (max-height:540px) {
+  .arena .vs { display:none }
+  .panel-head .kicker { display:none }
+  .panel-head { padding-block:4px }
+  .panel-foot { max-height:35%; overflow:auto; padding-block:5px }
+  .panel-foot .hint:has(~ button + button) { display:none }
+  body #view-join { overflow-y:auto }
+  .intro-shake { min-height:610px }
+  #view-promise { align-items:safe center }
+}
+@media (prefers-reduced-motion:reduce) {
+  .arena *, .arena *::after { animation:none !important; transition:none !important }
+}
+
+.today div { word-break:keep-all; overflow-wrap:anywhere }
+@media (max-height:710px) {
+  body #view-join { overflow-y:auto; min-height:0 }
+  #view-join .intro-shake { min-height:640px }
+}
+@media (max-width:355px) {
+  #view-join .join form { gap:8px }
+  #view-join .join #code { width:160px }
+  .panel-foot:has(button + button) button { padding-inline:6px; font-size:14px }
 }

@@ -125,6 +125,15 @@
       if (!reduce && t > nextBlink) { blinkUntil = t + 130; nextBlink = t + 2600 + Math.random() * 3200 - L * 300; }
       const blinking = t < blinkUntil;
       for (const [ex, ey] of EYES) {
+        if (L >= 2) {
+          // 당황할수록 안쪽이 들리는 점 눈썹
+          const side = ex < 220 ? -1 : 1;
+          for (let x = -20; x <= 20; x += 5) {
+            ctx.beginPath();
+            ctx.arc(ex + x, ey - 23 + side * x * L * .075, 2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
         if (blinking) { ctx.fillRect(ex - 24, ey - 1.2, 48, 2.4); continue; }
         const eh = L >= 4 ? 12.5 : 11;
         for (let dx = -24; dx <= 24; dx += 3.5) {

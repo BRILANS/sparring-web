@@ -32,8 +32,8 @@
   A.go = async (name, { push = true } = {}) => {
     if (!A.modes[name]) name = 'hub';
     if (!A.allowed(name)) { toast('지금은 열려 있지 않은 종목이에요.'); name = 'hub'; }
-    if (push && location.hash !== `#${name}`) history.replaceState(null, '', `#${name}`);
     if (switching) return;
+    if (push && location.hash !== `#${name}`) history.replaceState(null, '', `#${name}`);
     switching = true;
     $('#corner').classList.remove('open');
     const wrap = $('#stagewrap');
@@ -47,8 +47,10 @@
     A.onTick = null;
     A.setExtra(null);
     A.mode = name;
+    $('#vs').dataset.mode = name;
     const view = document.createElement('section');
     view.className = 'view in';
+    view.dataset.mode = name;
     wrap.appendChild(view);
     renderCorner();
     const def = A.modes[name];
@@ -71,7 +73,9 @@
       </div>
       <div class="panel-body"></div>
       ${foot ? '<div class="panel-foot"></div>' : ''}`;
-    view.querySelector('.menu-toggle').onclick = () => $('#corner').classList.add('open');
+    view.querySelector('.menu-toggle').onclick = () => { $('#corner').classList.add('open'); $('#close-corner').focus(); };
+    view.querySelector('.menu-toggle').setAttribute('aria-label', A.mode === 'hub' ? '선수 정보 열기' : '목차 열기');
+    if (A.mode === 'hub') renderCorner();
     return { head: view.querySelector('.panel-head'), body: view.querySelector('.panel-body'), foot: view.querySelector('.panel-foot') };
   };
 
@@ -89,6 +93,10 @@
     const m = $('#vs-meter');
     m.innerHTML = Array.from({ length: 5 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
     m.setAttribute('aria-label', `AI 흔들림 5칸 중 ${n}칸`);
+    const vs = $('#vs');
+    vs.classList.toggle('maxed', n === 5);
+    vs.querySelector('.bottom .k').textContent = `AI 흔들림  ${n}/5`;
+    vs.querySelector('.reaction').textContent = ['준비 완료', '움찔!', '땀이 송골송골', '잠깐, 다시 생각할게', '말문이 막혔어', 'MAX! 흔들림 최고'][n];
     if (up && fx) A.shock();
     return up;
   };
@@ -191,9 +199,10 @@
     return {
       detective: !!(l.detective && l.detective.answers && l.detective.answers.length),
       agree: !!(l.agree && Object.keys(l.agree.counts || {}).length),
-      sparring: !!(sp.length && (sp[sp.length - 1].marks || []).length),
+      sparring: !!(sp.length && (sp.at(-1).marks?.length || !sp.at(-1).ai?.counters?.length)),
     };
   }
+  A.doneMap = doneMap;
   function todayLines() {
     const l = A.lesson, out = [];
     if (!l) return out;
@@ -212,20 +221,34 @@
     if (!st) return;
     $('#who').innerHTML = `<span>${st.session.lessonNo}차시 · ${st.seat}번 선수</span><span>AI 사용 <b id="used">${st.used}</b>/${st.limit}</span>`;
     const dm = doneMap();
-    $('#toc').innerHTML = ORDER.map(([k, name]) => {
+    const hub = A.mode === 'hub';
+    $('#toc-title').classList.toggle('hidden', hub);
+    $('#corner').classList.toggle('home', hub);
+    $('#player').classList.toggle('hidden', !hub);
+    const games = ORDER.filter(([k]) => k !== 'records' && A.allowed(k));
+    const cleared = games.filter(([k]) => dm[k]).length;
+    $('#player').innerHTML = hub ? `
+      <div class="player-no">PLAYER <b>${String(st.seat).padStart(2,'0')}</b></div>
+      <div class="progress-title">종목 완료 <b>${cleared} / ${games.length}</b></div>
+      <div class="progress-track">${games.map(([k,name]) => `<i class="${dm[k] ? 'filled' : ''}" title="${name}"></i>`).join('')}</div>
+      <p>${!games.length ? '종목이 열리길 기다리고 있어요.' : cleared === games.length ? '오늘의 모든 종목 완료!' : cleared ? '다음 종목에 도전해 보세요.' : '첫 종목을 골라 보세요.'}</p>` : '';
+    $('#toc').innerHTML = hub ? '' : [['hub','종목 고르기'], ...ORDER].map(([k, name]) => {
       const locked = !A.allowed(k);
       const on = A.mode === k;
       const mark = on ? '▶' : dm[k] ? '✓' : locked ? '×' : '·';
       return `<button type="button" data-k="${k}" class="${on ? 'on' : ''} ${dm[k] ? 'done' : ''} ${locked ? 'locked' : ''}" ${locked ? 'aria-disabled="true"' : ''}><span class="m">${mark}</span>${name}</button>`;
     }).join('');
     $('#toc').querySelectorAll('button').forEach((b) => (b.onclick = () => {
+      if (b.dataset.k === A.mode) { $('#corner').classList.remove('open'); return; }
       if (b.classList.contains('locked')) { toast('선생님이 아직 열지 않은 종목이에요.'); return; }
       A.go(b.dataset.k);
     }));
+    const badge = $('.view[data-mode="hub"] .menu-toggle');
+    if (badge) badge.textContent = `선수 ${cleared}/${games.length}`;
     const lines = todayLines();
     $('#today').innerHTML = lines.length
       ? lines.map(([a, b]) => `<div><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join('')
-      : '<div class="empty">아직 없어요. 종목을 골라 시작해요.</div>';
+      : '<div class="empty">아직 기록이 없어요.</div>';
   }
   A.renderCorner = renderCorner;
 
@@ -252,6 +275,14 @@
     if (withBand) await A.band('FIGHT', 'READY', 'GO');
     A.go(location.hash.slice(1) || 'hub', { push: true });
   };
+  const closeCorner = () => {
+    $('#corner').classList.remove('open');
+    $('.menu-toggle')?.focus();
+  };
+  $('#close-corner').onclick = closeCorner;
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && $('#corner').classList.contains('open')) closeCorner();
+  });
   $('#leave').onclick = () => {
     if (!confirm('나갈까요? 다시 들어올 때 코드와 번호를 입력해요.')) return;
     store.del('sp_token');

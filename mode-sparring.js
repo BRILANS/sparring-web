@@ -13,18 +13,24 @@
       };
       this.S = S;
       const ui = A.frame(view, { kicker: '생각 스파링 · 오늘의 논제', title: '' });
-      ui.body.classList.add('fade');
+      ui.body.classList.add('ring-scroll');
       ui.body.innerHTML = '<div class="chat" id="sp-chat" aria-live="polite"></div>';
       const composer = document.createElement('div');
       composer.className = 'composer hidden';
-      view.insertBefore(composer, ui.foot);
+      ui.body.append(composer);
       const chat = ui.body.querySelector('#sp-chat');
-      const scrollEnd = () => (ui.body.scrollTop = ui.body.scrollHeight);
+      const scrollEnd = () => {
+        const target = S.mode === 'summary' ? chat.querySelector('.sumcard') :
+          !composer.classList.contains('hidden') ? composer : null;
+        if (!target) { ui.body.scrollTop = ui.body.scrollHeight; return; }
+        if (target === composer && (!S.st.rounds.length || S.alert)) { ui.body.scrollTop = 0; return; }
+        ui.body.scrollTop += target.getBoundingClientRect().top - ui.body.getBoundingClientRect().top - 10;
+      };
       A.onTick = scrollEnd;
 
       // ----- 그리기 -----
       const aiB = (inner) => `<div class="msg-ai"><span class="av">AI</span><div class="col">${inner}</div></div>`;
-      const typed = (key, label, text) => `<div class="b">${label ? `<span class="t">${label}</span>` : ''}<span data-type="${key}">${S.fresh ? '' : esc(text)}</span></div>`;
+      const typed = (key, label, text) => `<div class="b">${label ? `<span class="t">${label}</span>` : ''}<span data-type="${key}">${esc(text)}</span></div>`;
       const queue = []; // 이번에 새로 칠 말
 
       function renderChat() {
@@ -80,6 +86,7 @@
         if (S.alert) out.push(`<div class="msg-sys alert" role="alert">${esc(S.alert.msg)}${S.alert.q ? `<b>${esc(S.alert.q)}</b>` : ''}</div>`);
         if (S.waiting) out.push(aiB('<div class="b"><span class="typing"><i></i><i></i><i></i></span></div>'));
         chat.innerHTML = out.join('');
+        if (S.fresh) for (const [key] of queue) chat.querySelector(`[data-type="${key}"]`).textContent = '';
 
         chat.querySelectorAll('.chips[data-id]').forEach((g) => g.querySelectorAll('button').forEach((b) => (b.onclick = () => {
           S.marks[g.dataset.id] = { ...(S.marks[g.dataset.id] || {}), choice: b.dataset.v };
@@ -98,8 +105,22 @@
         const rounds = S.st.rounds, first = rounds[0], last = rounds[rounds.length - 1];
         const all = rounds.flatMap((r) => r.marks || []);
         const lv = SP.pressure(rounds);
-        return `<div class="sumcard">
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3>경기 정리</h3>${lv ? `<span class="badge">AI가 땀을 흘렸다 · 흔들림 ${lv}칸</span>` : ''}</div>
+        const title = ['탐색 완료', '첫 흔들림!', 'AI가 움찔했다!', 'AI가 흔들린다!', 'MAX까지 한 칸!', '흔들림 MAX!'][lv];
+        const trail = rounds.map((r, i) => {
+          const end = SP.pressure(rounds.slice(0, i + 1));
+          const gain = end - SP.pressure(rounds.slice(0, i));
+          return `<li><span>ROUND ${r.round}</span><b>+${gain}칸</b><span>응답 ${r.marks?.length || 0}개</span></li>`;
+        }).join('');
+        return `<div class="sumcard finish-card">
+          <div class="scoreboard">
+            <div class="score-label">FINAL · ${rounds.length}라운드 완료</div>
+            <h2>${title}</h2>
+            <div class="score-line"><strong>${lv}<small> / 5</small></strong>
+              <div>AI 흔들림<div class="score-bars" aria-hidden="true">${[1,2,3,4,5].map(i => `<i class="${i <= lv ? 'filled' : ''}" style="--i:${i}"></i>`).join('')}</div></div>
+            </div>
+            <ol>${trail}</ol>
+          </div>
+          <h3>내 경기 정리</h3>
           <div class="hint" style="margin-bottom:6px">손글씨 논증문을 쓸 때 개요로 보세요. 문장은 내가 새로 써요.</div>
           <div class="srow"><span>처음 입장</span><span>${POS[first.position]} · ${esc(first.stance)}</span></div>
           <div class="srow"><span>반론 응답</span><span>받아들임 ${all.filter((m) => m.choice === 'accept').length} · 반박 ${all.filter((m) => m.choice === 'rebut').length}</span></div>
@@ -134,7 +155,7 @@
           t.oninput = () => { f.reasons[Number(t.dataset.i)] = t.value; renderFoot(); pin(); };
         });
         const add = composer.querySelector('#sp-add');
-        if (add) add.onclick = () => { f.reasons.push(''); renderComposer(); renderFoot(); };
+        if (add) add.onclick = () => { f.reasons.push(''); renderComposer(); renderFoot(); composer.querySelector('#sp-r2').focus(); };
         pin();
       }
 
@@ -174,6 +195,7 @@
       }
 
       function draw(scroll = true) {
+        if (!S.alive) return;
         A.setTop(roundTop(S));
         renderChat();
         renderComposer();
@@ -203,6 +225,7 @@
         S.waiting = true; S.mode = 'waiting'; draw();
         try {
           const r = await api('/api/s/sparring/round', { method: 'POST', body });
+          if (!S.alive) return;
           S.waiting = false;
           if (r.blocked) {
             S.alert = { msg: r.message, q: r.question };
@@ -219,12 +242,14 @@
           S.mode = 'respond';
           const n = S.st.rounds.length;
           await A.band(`ROUND ${n}`, n === 1 ? 'FIRST' : 'NEXT', 'FIGHT');
+          if (!S.alive) return;
           A.punch();
           A.setLevel(SP.pressure(S.st.rounds));
           if (SP.pressure(S.st.rounds) > before) A.fig && A.fig.look('down', 900);
           A.refresh().then(() => S.alive && A.mode === 'sparring' && A.setExtra(null)).catch(() => {});
           await playFresh();
         } catch (e) {
+          if (!S.alive) return;
           S.waiting = false;
           S.alert = { msg: e.message };
           S.mode = withMarks ? 'write-next' : 'write';
@@ -232,18 +257,25 @@
         }
       }
       async function finish() {
+        if (S.finishing) return;
+        S.finishing = true;
+        ui.foot.inert = true;
         try {
           const r = await api('/api/s/sparring/finish', { method: 'POST', body: { marks: currentMarks() } });
+          if (!S.alive) return;
           if (r.blocked) { S.alert = { msg: r.message }; draw(); return; }
           S.st.rounds = r.rounds;
           S.mode = 'summary'; S.alert = null;
-          await A.band('FINISH', 'GOOD', 'GAME');
+          await A.band(SP.pressure(r.rounds) === 5 ? 'MAX!' : 'FINISH', 'GOOD', 'GAME');
+          if (!S.alive) return;
           draw();
           A.refresh().catch(() => {});
         } catch (e) { S.alert = { msg: e.message }; draw(); }
+        finally { S.finishing = false; ui.foot.inert = false; }
       }
       async function reload(redraw = true) {
         const r = await api('/api/s/sparring');
+        if (!S.alive) return;
         S.st = r;
         view.querySelector('h1').textContent = r.question || '선생님이 아직 논제를 정하지 않았어요.';
         if (!redraw) return;
