@@ -546,3 +546,11 @@ select.field { appearance: none; -webkit-appearance: none; font-family: var(--sa
   .game-description { font-size:15px }
   .game-touch { font-size:16px }
 }
+
+/* 경기장 양쪽 패널과 입력란은 스크롤 동작을 유지하고 막대만 숨긴다. */
+.arena :is(.corner, .stagewrap, .corner *, .stagewrap *) {
+  scrollbar-width: none;
+}
+.arena :is(.corner, .stagewrap, .corner *, .stagewrap *)::-webkit-scrollbar {
+  display: none;
+}
