@@ -46,6 +46,7 @@
     let level = opts.level || 0;
     let look = { x: 0, y: 0 }, target = { x: 0, y: 0 }, lastPointer = 0, wander = { x: 0, y: 0, next: 0 };
     let nextBlink = 2000, blinkUntil = 0;
+    let gaze = { x: 0, y: 0 }, gazeUntil = 0;
     const drops = [];
     let bodyLayer = null;
 
@@ -55,10 +56,11 @@
       W = Math.max(1, rect.width); H = Math.max(1, rect.height);
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       const fit = opts.fit || 'bottom';
-      scale = Math.min(W / 440, H / 420);
+      const v = opts.view || { x: 0, y: 0, w: 440, h: 420 }; // 그림의 어느 부분을 보여 줄지
+      scale = Math.min(W / v.w, H / v.h);
       if (opts.maxScale) scale = Math.min(scale, opts.maxScale);
-      ox = (W - 440 * scale) / 2;
-      oy = fit === 'center' ? (H - 420 * scale) / 2 : H - 420 * scale;
+      ox = (W - v.w * scale) / 2 - v.x * scale;
+      oy = (fit === 'center' ? (H - v.h * scale) / 2 : H - v.h * scale) - v.y * scale;
       // 움직이지 않는 점은 한 번만 그려 둔다
       bodyLayer = document.createElement('canvas');
       bodyLayer.width = canvas.width; bodyLayer.height = canvas.height + Math.ceil(12 * scale * dpr);
@@ -113,7 +115,8 @@
       ctx.globalAlpha = 1;
 
       // 눈: 손가락(마우스)을 따라보고, 가만두면 두리번거린다
-      if (t - lastPointer > 2500) {
+      if (t < gazeUntil) { target.x = gaze.x; target.y = gaze.y; }
+      else if (t - lastPointer > 2500) {
         if (t > wander.next) { wander = { x: (Math.random() - 0.5) * 1.2, y: (Math.random() - 0.5) * 0.6, next: t + 1800 + Math.random() * 2600 }; }
         target.x = wander.x; target.y = wander.y;
       }
@@ -169,6 +172,11 @@
     });
     return {
       setLevel(n) { level = Math.max(0, Math.min(5, n | 0)); },
+      // 잠깐 한쪽을 보게 한다: 'left' | 'right' | 'down' | 'center'
+      look(dir, ms = 1600) {
+        gaze = { left: { x: -1, y: 0.1 }, right: { x: 1, y: 0.1 }, down: { x: 0, y: 0.9 }, center: { x: 0, y: 0 } }[dir] || { x: 0, y: 0 };
+        gazeUntil = performance.now() + ms;
+      },
       get level() { return level; },
     };
   }

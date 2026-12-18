@@ -174,37 +174,41 @@
   </div>
 </section>
 
-<!-- 3. 종목 고르기 -->
-<section id="view-modes" class="screen hidden" aria-label="종목 고르기">
-  <aside class="stage">
-    <div class="stage-top"><span data-hud="lesson"></span><span data-hud="seat"></span></div>
-    <div class="speech">오늘은 어떤 종목으로 붙어 볼까?<span class="caret"></span></div>
-    <canvas class="figure" id="figure" aria-hidden="true"></canvas>
-    <div class="stage-cap"><span class="kicker">스파링 상대</span><span class="ai-tag">AI</span></div>
+<!-- 3. 경기장: 왼쪽 내 코너 · 가운데 VS 패널 · 오른쪽 종목 -->
+<section id="view-arena" class="arena hidden" aria-label="경기장">
+  <aside class="corner" id="corner" aria-label="내 코너">
+    <div class="who" id="who"></div>
+    <div class="sec">목차</div>
+    <nav class="toc" id="toc"></nav>
+    <div class="sec" id="today-title">오늘 한 일</div>
+    <div class="today" id="today"></div>
+    <div class="extra" id="corner-extra"></div>
+    <button class="btn small leave" id="leave" type="button">나가기</button>
   </aside>
-  <div class="panel">
-    <div class="panel-head">
-      <div class="grow"><div class="kicker">종목 고르기</div><h1 id="mode-topic"></h1></div>
-      <button id="leave" class="btn small">나가기</button>
-    </div>
-    <div class="panel-body">
-      <nav class="menu" id="menu">
-        <a data-mode="detective" href="detective.html"><span class="n">01</span><div><b>오류 탐정</b><span class="d">AI가 쓴 글에 숨은 반칙(논리적 오류)을 찾아요</span></div><span class="st"></span></a>
-        <a data-mode="agree" href="agree.html"><span class="n">02</span><div><b>동의 실험</b><span class="d">AI에게 반박해 보고, 얼마나 쉽게 생각을 바꾸는지 지켜봐요</span></div><span class="st"></span></a>
-        <a data-mode="sparring" href="sparring.html"><span class="n">03</span><div><b>생각 스파링</b><span class="d">내 입장과 근거를 먼저 쓰고, AI의 반론에 맞서요</span></div><span class="st"></span></a>
-        <a href="records.html"><span class="n">04</span><div><b>내 기록</b><span class="d">지난 경기의 정리를 다시 봐요</span></div><span class="st">언제나</span></a>
-      </nav>
-      <p class="hint" style="margin-top:16px">선생님이 연 종목만 고를 수 있어요. 잠긴 종목은 흐리게 보여요.</p>
-    </div>
+  <div class="vs" id="vs" aria-hidden="true">
+    <div class="bg"></div>
+    <canvas id="vs-fig"></canvas>
+    <svg class="edges" viewBox="0 0 240 1000" preserveAspectRatio="none"><line x1="81" y1="0" x2="0" y2="1000" stroke="#E9E7E1" stroke-width="3" vector-effect="non-scaling-stroke"/><line x1="240" y1="0" x2="159" y2="1000" stroke="#6E6B65" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+    <div class="ai-word">AI</div>
+    <div class="vsbadge">VS</div>
+    <div class="top" id="vs-top"></div>
+    <div class="bottom"><div class="k">AI 흔들림</div><div class="meter" id="vs-meter" role="img"></div><span class="ai-tag">AI</span></div>
   </div>
+  <main class="stagewrap" id="stagewrap"></main>
 </section>
 
 <script src="config.js"></script>
 <script src="common.js"></script>
 <script src="dots.js"></script>
+<script src="app.js"></script>
+<script src="mode-hub.js"></script>
+<script src="mode-detective.js"></script>
+<script src="mode-agree.js"></script>
+<script src="mode-sparring.js"></script>
+<script src="mode-records.js"></script>
 <script>
 const { store, api, esc, toast } = SP;
-const views = ['join', 'promise', 'modes'];
+const views = ['join', 'promise', 'arena'];
 function show(v) { views.forEach((x) => document.getElementById(`view-${x}`).classList.toggle('hidden', x !== v)); }
 
 // ---------- 오프닝 ----------
@@ -258,28 +262,8 @@ function renderPromise() {
 document.getElementById('p-next').onclick = () => {
   if (pIdx < PROMISES.length - 1) { pIdx++; renderPromise(); return; }
   store.set(`sp_promise_${store.get('sp_code')}`, '1');
-  showModes();
+  ARENA.enterArena(true);
 };
-
-// ---------- 종목 고르기 ----------
-let fig;
-async function showModes() {
-  try {
-    const st = await SP.guard(null);
-    if (!st) return;
-    document.getElementById('mode-topic').textContent = st.session.question || st.session.topic || '';
-    document.querySelectorAll('#menu a[data-mode]').forEach((a) => {
-      const on = st.session.modes.includes(a.dataset.mode);
-      a.classList.toggle('off', !on);
-      a.setAttribute('aria-disabled', on ? 'false' : 'true');
-      a.querySelector('.st').textContent = on ? '열림' : '잠김';
-    });
-    show('modes');
-    if (!fig) fig = DOTS.Figure(document.getElementById('figure'), { spacing: 5 });
-  } catch (e) {
-    show('join');
-  }
-}
 
 // ---------- 입장 ----------
 document.getElementById('join-btn').onclick = async () => {
@@ -296,7 +280,7 @@ document.getElementById('join-btn').onclick = async () => {
     const r = await api('/api/join', { method: 'POST', body: { code, seat, deviceToken: SP.deviceToken() } });
     store.set('sp_token', r.token);
     store.set('sp_code', code);
-    if (store.get(`sp_promise_${code}`)) showModes();
+    if (store.get(`sp_promise_${code}`)) ARENA.enterArena(true);
     else { pIdx = 0; renderPromise(); show('promise'); }
   } catch (e) {
     err.textContent = e.message;
@@ -305,13 +289,7 @@ document.getElementById('join-btn').onclick = async () => {
     btn.disabled = false;
   }
 };
-document.getElementById('leave').onclick = () => {
-  if (!confirm('나갈까요? 다시 들어올 때 코드와 번호를 입력해요.')) return;
-  store.del('sp_token');
-  show('join');
-};
-
-if (store.get('sp_token')) showModes();
+if (store.get('sp_token')) ARENA.enterArena(false).catch(() => { show('join'); });
 else { show('join'); playIntro(); }
 </script>
 </body>
