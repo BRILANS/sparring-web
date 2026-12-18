@@ -256,7 +256,7 @@ body:has(#view-join:not(.hidden)) .ai-banner { display:none }
 <script src="config.js"></script>
 <script src="common.js?v=styles1"></script>
 <script src="dots.js?v=arena2"></script>
-<script src="app.js?v=gameintro1"></script>
+<script src="app.js?v=fight1"></script>
 <script src="mode-hub.js?v=gameintro1"></script>
 <script src="mode-detective.js"></script>
 <script src="mode-agree.js"></script>
@@ -319,7 +319,7 @@ function renderPromise() {
 document.getElementById('p-next').onclick = () => {
   if (pIdx < PROMISES.length - 1) { pIdx++; renderPromise(); return; }
   store.set(`sp_promise_${store.get('sp_code')}`, '1');
-  ARENA.enterArena(true);
+  ARENA.enterArena();
 };
 
 // ---------- 입장 ----------
@@ -357,7 +357,7 @@ document.getElementById('join-form').onsubmit = async (event) => {
     store.set('sp_entry', 'school5');
     store.set('sp_code', code);
     history.replaceState(null, '', location.pathname + location.search);
-    if (store.get(`sp_promise_${code}`)) ARENA.enterArena(true);
+    if (store.get(`sp_promise_${code}`)) ARENA.enterArena();
     else { pIdx = 0; renderPromise(); show('promise'); }
   } catch (e) {
     err.textContent = e.message;
@@ -366,7 +366,7 @@ document.getElementById('join-form').onsubmit = async (event) => {
     btn.disabled = false;
   }
 };
-if (store.get('sp_token') && store.get('sp_entry') === 'school5' && location.hash) ARENA.enterArena(false).catch(() => { show('join'); });
+if (store.get('sp_token') && store.get('sp_entry') === 'school5' && location.hash) ARENA.enterArena().catch(() => { show('join'); });
 else { show('join'); playIntro(); }
 </script>
 </body>

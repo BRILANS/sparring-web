@@ -46,9 +46,11 @@
       </button>`;
     $('.game-back', view).onclick = () => A.go('hub');
     const play = $('.game-start', view);
-    play.onclick = () => {
+    play.onclick = async () => {
       if (!view.isConnected || switching || play.disabled) return;
       play.disabled = true;
+      await A.band('FIGHT', 'READY', 'GO');
+      if (!view.isConnected || switching) return;
       view.replaceChildren();
       start();
     };
@@ -300,14 +302,13 @@
   A.bumpUsed = () => { if (A.st) A.st.used += 1; const u = $('#used'); if (u) u.textContent = A.st ? A.st.used : Number(u.textContent) + 1; };
 
   // ---------- 입장 → 규칙 → 경기장 ----------
-  A.enterArena = async (withBand) => {
+  A.enterArena = async () => {
     ['join', 'promise'].forEach((v) => $(`#view-${v}`).classList.add('hidden'));
     $('#view-arena').classList.remove('hidden');
     if (!A.fig) A.fig = DOTS.Figure($('#vs-fig'), { spacing: 5, fit: 'center', view: { x: 70, y: 20, w: 300, h: 380 } });
     await A.refresh();
     const sp = A.lesson?.sparring || [];
     A.setLevel(SP.pressure(sp), { fx: false });
-    if (withBand) await A.band('FIGHT', 'READY', 'GO');
     A.go(location.hash.slice(1) || 'hub', { push: true });
   };
   const closeCorner = () => {
