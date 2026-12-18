@@ -219,7 +219,7 @@
   function renderCorner() {
     const st = A.st;
     if (!st) return;
-    $('#who').innerHTML = `<span>${st.session.lessonNo}차시 · ${st.seat}번 선수</span><span>AI 사용 <b id="used">${st.used}</b>/${st.limit}</span>`;
+    $('#who').innerHTML = `<span>${st.session.lessonNo}차시 · 학번 ${st.seat}</span><span>AI 사용 <b id="used">${st.used}</b>/${st.limit}</span>`;
     const dm = doneMap();
     const hub = A.mode === 'hub';
     $('#toc-title').classList.toggle('hidden', hub);
@@ -228,7 +228,7 @@
     const games = ORDER.filter(([k]) => k !== 'records' && A.allowed(k));
     const cleared = games.filter(([k]) => dm[k]).length;
     $('#player').innerHTML = hub ? `
-      <div class="player-no">PLAYER <b>${String(st.seat).padStart(2,'0')}</b></div>
+      <div class="player-no">학번 <b style="font-size:32px">${st.seat}</b></div>
       <div class="progress-title">종목 완료 <b>${cleared} / ${games.length}</b></div>
       <div class="progress-track">${games.map(([k,name]) => `<i class="${dm[k] ? 'filled' : ''}" title="${name}"></i>`).join('')}</div>
       <p>${!games.length ? '종목이 열리길 기다리고 있어요.' : cleared === games.length ? '오늘의 모든 종목 완료!' : cleared ? '다음 종목에 도전해 보세요.' : '첫 종목을 골라 보세요.'}</p>` : '';
@@ -284,7 +284,7 @@
     if (e.key === 'Escape' && $('#corner').classList.contains('open')) closeCorner();
   });
   $('#leave').onclick = () => {
-    if (!confirm('나갈까요? 다시 들어올 때 코드와 번호를 입력해요.')) return;
+    if (!confirm('나갈까요? 다시 들어올 때 코드와 학번을 입력해요.')) return;
     store.del('sp_token');
     location.hash = '';
     location.reload();

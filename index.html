@@ -25,7 +25,6 @@
 .ring { position: absolute; left: 50%; top: 110px; border-radius: 50%; border: 3px dotted var(--ink); opacity: 0; }
 .ring.a { width: 280px; height: 280px; margin: -140px 0 0 -140px; }
 .ring.b { width: 190px; height: 190px; margin: -95px 0 0 -95px; border-width: 2px; }
-.pang { position: absolute; left: 0; right: 0; top: -18px; text-align: center; font-weight: 900; font-size: 72px; text-shadow: 0 0 24px rgba(0,0,0,.9), 4px 4px 0 #121212; opacity: 0; }
 .titles { position: absolute; left: 0; right: 0; top: 284px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
 .titles .t1 { font-family: var(--mono); font-size: 15px; color: var(--dim); letter-spacing: .3em; }
 .titles .t2 { font-weight: 900; font-size: 68px; letter-spacing: .02em; line-height: 1.15; }
@@ -56,7 +55,6 @@
 .play .gloves { animation: o-punch .5s ease-out .75s both; }
 .play .ring.a { animation: o-ring 1s ease-out .75s both; }
 .play .ring.b { animation: o-ring .9s ease-out .85s both; }
-.play .pang { animation: o-pang 1.5s ease-out .75s both; }
 .play .intro-shake { animation: o-shake .45s linear .75s both; }
 .play .flash { animation: o-flash .4s linear .75s both; }
 .play .t1 { animation: o-type .4s steps(14, end) 2s both; }
@@ -73,7 +71,6 @@
 @keyframes o-rec-r { 0% { transform: translateX(0); } 35% { transform: translateX(34px); } 100% { transform: translateX(14px); } }
 @keyframes o-punch { 0% { transform: scale(1.42); } 100% { transform: scale(1); } }
 @keyframes o-ring { 0% { opacity: .9; transform: scale(.3); } 100% { opacity: 0; transform: scale(1.9); } }
-@keyframes o-pang { 0% { opacity: 0; transform: scale(.3) rotate(-8deg); } 10% { opacity: 1; transform: scale(1.3) rotate(-6deg); } 22%, 75% { opacity: 1; transform: scale(1) rotate(-6deg); } 100% { opacity: 0; transform: scale(1) rotate(-6deg); } }
 @keyframes o-shake { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(-9px, 5px); } 40% { transform: translate(7px, -6px); } 60% { transform: translate(-4px, 3px); } 80% { transform: translate(3px, -2px); } }
 @keyframes o-flash { 0% { opacity: .3; } 100% { opacity: 0; } }
 @keyframes o-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
@@ -119,6 +116,53 @@
 .rule-list div.done { color: var(--dim); }
 .rule-list span { width: 26px; }
 @media (max-width: 900px) { .rules { grid-template-columns: 1fr; gap: 20px; } .rule-list { display: none; } .rule-card { padding: 24px; } .rule-card h2 { font-size: 26px; } }
+
+/* 입장 선택 */
+body #view-join { min-height:0; overflow-y:auto; overflow-x:hidden }
+#view-join .intro-shake { min-height:680px }
+.join { top:438px }
+.entry-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; width:min(460px,100%) }
+.entry-choice { background:#111; color:var(--ink); border:1.5px solid var(--line-4); padding:20px 10px 17px; border-radius:10px; cursor:pointer; text-align:center }
+.entry-choice span { display:block; font-size:26px; font-weight:900; line-height:1.35 }
+.entry-choice small { display:block; margin-top:6px; color:var(--dim); font:14px var(--mono) }
+.entry-choice:enabled:is(:hover,:focus-visible), #school-mode { background:var(--ink); color:#121212; border-color:var(--ink) }
+.entry-choice:enabled:is(:hover,:focus-visible) small, #school-mode small { color:#454340 }
+.entry-choice:enabled:is(:hover,:focus-visible) { outline:2px solid var(--ink); outline-offset:4px }
+.entry-choice:disabled { cursor:default; border-style:dashed }
+.entry-back { background:none; border:0; cursor:pointer; color:var(--ink-2); font:14px var(--mono); padding:15px }
+.entry-back:hover { text-decoration:underline }
+#school-entry { text-align:center; max-width:100% }
+#school-entry label { text-align:left }
+#school-entry .note { word-break:keep-all }
+#school-entry .err { font-size:14px }
+.join #seat { width:146px; letter-spacing:.1em }
+body:has(#view-join:not(.hidden)) .ai-banner { display:none }
+@media(max-height:700px) and (min-width:701px) {
+  .join { top:365px }
+  #view-join .intro-shake { min-height:580px }
+}
+@media(max-width:700px) {
+  .join { top:335px }
+  .entry-pair { gap:10px; max-width:370px }
+  .entry-choice span { font-size:21px }
+  .entry-choice small { font-size:13px }
+  #view-join .intro-shake { min-height:550px }
+  #school-entry { width:min(360px,100%) }
+  #view-join .join form { display:grid; grid-template-columns:1.25fr 1fr; gap:12px }
+  #view-join .join #seat, #view-join .join #code { width:100%; min-width:0; height:50px; font-size:21px; letter-spacing:.1em }
+  #school-entry label { min-width:0 }
+  #join-btn { grid-column:1/-1; min-height:50px }
+  #school-entry .note { margin-top:8px }
+
+  .titles .t3 { font-size:15px }
+  #view-join .join #seat, #view-join .join #code { box-sizing:border-box }
+}
+@media(max-height:640px) and (max-width:700px) {
+  .gloves { top:0 }
+  .titles { top:155px }
+  .titles .t2 { font-size:40px }
+  .join { top:282px }
+}
 </style>
 </head>
 <body>
@@ -130,26 +174,36 @@
         <div class="ring a"></div><div class="ring b"></div>
         <div class="glove l"><div class="fly"><div class="rec" id="glove-l"></div></div></div>
         <div class="glove r"><div class="fly"><div class="rec" id="glove-r"></div></div></div>
-        <div class="pang">팡!</div>
       </div>
       <div class="titles">
         <span class="t1">생각하는 사람의 논리와 논술</span>
         <span class="t2wrap"><h1 class="t2" style="margin:0">생각 스파링</h1><span class="caret"></span></span>
-        <span class="t3">AI와 맞붙어 생각을 단련하는 시간</span>
+        <span class="t3">논리로 맞붙어 생각을 단련하는 시간</span>
       </div>
     </div>
     <div class="join">
-      <form id="join-form" onsubmit="return false">
-        <label>경기 코드
-          <input id="code" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000" aria-label="경기 코드 여섯 자리">
-        </label>
-        <label>선수 번호
-          <input id="seat" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="7" aria-label="출석번호">
-        </label>
-        <button id="join-btn" class="btn primary" type="submit">링에 오르기 ▶</button>
-      </form>
-      <div id="join-error" class="err hidden" role="alert"></div>
-      <div class="note">이름은 적지 않아요 · 선생님이 알려 준 코드와 출석번호만 넣으면 돼요</div>
+      <div id="entry-choices" class="entry-pair" role="group" aria-label="입장 모드 선택">
+        <button id="school-mode" class="entry-choice" type="button"><span>교육용</span><small>수업 참여</small></button>
+        <button id="solo-mode" class="entry-choice" type="button"><span>개인용</span><small>자유 대결</small></button>
+      </div>
+      <div id="school-entry" class="hidden">
+        <form id="join-form" novalidate>
+          <label>경기 코드
+            <input id="code" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000" aria-label="경기 코드 여섯 자리">
+          </label>
+          <label>학번
+            <input id="seat" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="10307" aria-label="학번 다섯 자리">
+          </label>
+          <button id="join-btn" class="btn primary" type="submit">링에 오르기 ▶</button>
+        </form>
+        <div id="join-error" class="err hidden" role="alert"></div>
+        <div class="note">선생님이 알려 준 경기 코드 6자리와 학번 5자리를 입력하세요.</div>
+      </div>
+      <div id="solo-entry" class="entry-pair hidden" role="group" aria-label="개인용 대결">
+        <button type="button" class="entry-choice" disabled><span>Vs. AI</span><small>준비 중</small></button>
+        <button type="button" class="entry-choice" disabled><span>Vs. 누군가</span><small>준비 중</small></button>
+      </div>
+      <button type="button" class="entry-back hidden" id="entry-back">← 모드 다시 선택</button>
     </div>
   </div>
   <div class="flash"></div>
@@ -202,7 +256,7 @@
 <script src="config.js"></script>
 <script src="common.js?v=styles1"></script>
 <script src="dots.js?v=arena2"></script>
-<script src="app.js?v=arena2"></script>
+<script src="app.js?v=entry5"></script>
 <script src="mode-hub.js?v=arena2"></script>
 <script src="mode-detective.js"></script>
 <script src="mode-agree.js"></script>
@@ -225,13 +279,14 @@ function playIntro() {
   if (reduce || seen) return;
   try { sessionStorage.setItem('sp_intro', '1'); } catch {}
   joinView.classList.add('play');
+  joinView.querySelector('.join').inert = true;
   introTimer = setTimeout(endIntro, 5300);
   joinView.addEventListener('pointerdown', skipIntro);
   document.addEventListener('keydown', skipIntro);
 }
 function skipIntro(e) {
   if (!joinView.classList.contains('play')) return;
-  if (e && e.target && e.target.closest && e.target.closest('input,button')) return;
+
   endIntro();
 }
 function endIntro() {
@@ -239,13 +294,13 @@ function endIntro() {
   joinView.classList.remove('play');
   joinView.removeEventListener('pointerdown', skipIntro);
   document.removeEventListener('keydown', skipIntro);
-  setTimeout(() => document.getElementById('code').focus({ preventScroll: true }), 50);
+  joinView.querySelector('.join').inert = false;
 }
 
 // ---------- 경기 규칙 ----------
 const PROMISES = [
   { icon: 'AI', title: '상대는 AI예요', body: '지금 대화하는 상대는 사람이 아니라 AI예요. AI는 그럴듯한 거짓말을 할 때도 있어요. 그대로 믿지 말고 따져 보세요.' },
-  { icon: '#', title: '개인정보는 쓰지 않아요', body: '이름, 전화번호, 주소, 학교, SNS 계정은 적지 않아요. 내가 쓴 글은 선생님이 볼 수 있고, 수업이 끝나면 지워져요.' },
+  { icon: '#', title: '개인정보는 쓰지 않아요', body: '이름, 전화번호, 주소, 학교, SNS 계정은 적지 않아요. 내가 쓴 글은 선생님이 볼 수 있고, 기록은 선생님이 관리해요.' },
   { icon: '◎', title: '수업 주제만 이야기해요', body: '숙제를 대신 시키거나 다른 이야기를 하면 AI가 수업으로 돌려보내요. 글은 내가 직접 써요.' },
   { icon: '!', title: '힘든 일은 선생님께', body: '마음이 힘들거나 걱정되는 일이 있으면 AI보다 선생님께 먼저 이야기해 주세요. 학교 밖에서는 1388에 전화할 수 있어요.' },
 ];
@@ -268,20 +323,40 @@ document.getElementById('p-next').onclick = () => {
 };
 
 // ---------- 입장 ----------
-document.getElementById('join-btn').onclick = async () => {
+const entryBack = document.getElementById('entry-back');
+let lastChoice;
+function chooseEntry(mode) {
+  if (document.getElementById('join-btn').disabled) return;
+  document.getElementById('entry-choices').classList.toggle('hidden', !!mode);
+  document.getElementById('school-entry').classList.toggle('hidden', mode !== 'school');
+  document.getElementById('solo-entry').classList.toggle('hidden', mode !== 'solo');
+  entryBack.classList.toggle('hidden', !mode);
+  document.getElementById('join-error').classList.add('hidden');
+  if (mode) lastChoice = mode;
+  if (!mode) document.getElementById('join-form').reset();
+  const target = mode === 'school' ? 'code' : mode === 'solo' ? 'entry-back' : lastChoice + '-mode';
+  document.getElementById(target).focus();
+}
+for (const mode of ['school','solo']) document.getElementById(mode + '-mode').onclick = () => chooseEntry(mode);
+entryBack.onclick = () => chooseEntry(null);
+document.getElementById('join-form').onsubmit = async (event) => {
+  event.preventDefault();
   const err = document.getElementById('join-error');
   err.classList.add('hidden');
   const code = document.getElementById('code').value.replace(/\D/g, '');
-  const seat = Number(document.getElementById('seat').value);
+  const seat = document.getElementById('seat').value.trim();
   if (code.length !== 6) { err.textContent = '경기 코드 6자리를 입력해 주세요.'; err.classList.remove('hidden'); return; }
-  if (!seat || seat < 1 || seat > 40) { err.textContent = '선수 번호(출석번호)를 숫자로 입력해 주세요.'; err.classList.remove('hidden'); return; }
+  if (!/^\d{5}$/.test(seat)) { err.textContent = '학번은 숫자 5자리로 입력해 주세요.'; err.classList.remove('hidden'); return; }
   const btn = document.getElementById('join-btn');
+  if (btn.disabled) return;
   btn.disabled = true;
   try {
     store.del('sp_token');
     const r = await api('/api/join', { method: 'POST', body: { code, seat, deviceToken: SP.deviceToken() } });
     store.set('sp_token', r.token);
+    store.set('sp_entry', 'school5');
     store.set('sp_code', code);
+    history.replaceState(null, '', location.pathname + location.search);
     if (store.get(`sp_promise_${code}`)) ARENA.enterArena(true);
     else { pIdx = 0; renderPromise(); show('promise'); }
   } catch (e) {
@@ -291,7 +366,7 @@ document.getElementById('join-btn').onclick = async () => {
     btn.disabled = false;
   }
 };
-if (store.get('sp_token')) ARENA.enterArena(false).catch(() => { show('join'); });
+if (store.get('sp_token') && store.get('sp_entry') === 'school5' && location.hash) ARENA.enterArena(false).catch(() => { show('join'); });
 else { show('join'); playIntro(); }
 </script>
 </body>
